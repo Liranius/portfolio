@@ -1,0 +1,40 @@
+:root {
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #1c302e;
+  background: #f6f9f8;
+  font-synthesis: none;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: clamp(5rem, 23vh, 15rem) clamp(1.5rem, 8vw, 7rem) 4rem;
+}
+
+main::before {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 0.25rem;
+  margin-bottom: 2rem;
+  background: #247561;
+}
+
+h1 {
+  margin: 0;
+  font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+  font-size: clamp(2.25rem, 6.5vw, 5rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+p {
+  margin: 1.25rem 0 0;
+  color: #455b55;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.75;
+}

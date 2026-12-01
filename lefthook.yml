@@ -1,0 +1,15 @@
+pre-commit:
+  jobs:
+    - name: format
+      glob: "*.{js,mjs,ts,tsx,json,yml,yaml,css,html,md}"
+      exclude: '(^|/)pnpm-lock\.yaml$'
+      run: pnpm exec oxfmt --write -- {staged_files}
+      stage_fixed: true
+    - name: lint
+      glob: "*.{js,mjs,ts,tsx}"
+      run: pnpm exec oxlint --type-aware --fix -- {staged_files}
+      stage_fixed: true
+
+commit-msg:
+  jobs:
+    - run: pnpm exec commitlint --edit "{1}"

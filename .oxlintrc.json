@@ -1,0 +1,36 @@
+{
+  "plugins": ["typescript", "react"],
+  "categories": {
+    "correctness": "error"
+  },
+  "env": {
+    "builtin": true
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "typescript/no-floating-promises": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.ts", "src/**/*.tsx"],
+      "env": {
+        "browser": true
+      }
+    },
+    {
+      "files": ["*.config.*", "tests/**/*", "e2e/**/*"],
+      "env": {
+        "node": true
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "dist/**",
+    ".cache/**",
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    ".codegraph/**"
+  ]
+}

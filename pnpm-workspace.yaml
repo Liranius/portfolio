@@ -1,0 +1,5 @@
+engineStrict: true
+strictPeerDependencies: true
+saveExact: true
+allowBuilds:
+  lefthook: false
