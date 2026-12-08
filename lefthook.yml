@@ -1,13 +1,25 @@
+glob_matcher: doublestar
 pre-commit:
+  piped: true
+  exclude:
+    - ".agents/skills/bm-*/**"
   jobs:
-    - name: format
-      glob: "*.{js,mjs,ts,tsx,json,yml,yaml,css,html,md}"
-      exclude: '(^|/)pnpm-lock\.yaml$'
-      run: pnpm exec oxfmt --write -- {staged_files}
+    - name: oxlint
+      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"
+      run: pnpm exec oxlint --type-aware --fix --no-error-on-unmatched-pattern -- "{staged_files}"
       stage_fixed: true
-    - name: lint
-      glob: "*.{js,mjs,ts,tsx}"
-      run: pnpm exec oxlint --type-aware --fix -- {staged_files}
+    - name: eslint
+      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"
+      run: pnpm exec eslint --fix -- "{staged_files}"
+      stage_fixed: true
+    - name: stylelint
+      glob: "src/**/*.css"
+      run: pnpm exec stylelint --fix -- "{staged_files}"
+      stage_fixed: true
+    - name: format
+      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,json,yml,yaml,css,html,md,toml}"
+      exclude: '(^|/)pnpm-lock\.yaml$'
+      run: pnpm exec oxfmt --write --no-error-on-unmatched-pattern -- "{staged_files}"
       stage_fixed: true
 
 commit-msg:
