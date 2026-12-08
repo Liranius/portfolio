@@ -19,7 +19,7 @@
       }
     },
     {
-      "files": ["*.config.*", "tests/**/*", "e2e/**/*"],
+      "files": ["*.config.*", "scripts/**/*.mjs", "tests/**/*", "e2e/**/*"],
       "env": {
         "node": true
       }

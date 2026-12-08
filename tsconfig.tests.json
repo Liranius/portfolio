@@ -5,5 +5,5 @@
     "types": ["node", "vite/client"],
     "tsBuildInfoFile": "./.cache/tests.tsbuildinfo"
   },
-  "include": ["tests", "e2e"]
+  "include": ["tests", "e2e", "playwright.config.ts"]
 }

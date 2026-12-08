@@ -10,30 +10,62 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      verified_sha: ${{ steps.audit.outputs.verified_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        id: node
         with:
           node-version-file: .node-version
           package-manager-cache: false
       - name: Install pinned pnpm
+        id: pnpm
         run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
+        id: install
       - name: Check every incoming non-merge commit
+        id: commits
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --git-log-args="--no-merges"
-      - run: pnpm run check
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm exec playwright test
+        shell: bash
+        run: |
+          if [[ "$BASE_SHA" =~ ^0+$ ]]; then
+            commits=$(git rev-list --no-merges "$HEAD_SHA")
+          else
+            commits=$(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA")
+          fi
+          test -n "$commits"
+          while IFS= read -r commit; do
+            git show --no-patch --format=%B "$commit" | pnpm exec commitlint --verbose
+          done <<< "$commits"
+      - id: format
+        run: pnpm run format:check
+      - id: lint
+        run: pnpm run lint
+      - id: types
+        run: pnpm run typecheck
+      - id: unit
+        run: pnpm test
+      - id: build
+        run: pnpm run build
+      - id: chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - id: e2e
+        run: pnpm exec playwright test
       - name: Keep browser diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -44,14 +76,39 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+      - name: Verify required steps and checkout
+        id: audit
+        if: always()
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: node scripts/verify-ci.mjs
 
   quality-gate:
     needs: verify
     if: always()
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Require successful verification
         env:
           VERIFY_RESULT: ${{ needs.verify.result }}
-        run: test "$VERIFY_RESULT" = success
+          VERIFIED_SHA: ${{ needs.verify.outputs.verified_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          test "$VERIFY_RESULT" = success
+          test "$VERIFIED_SHA" = "$GITHUB_SHA"
+          if [[ -n "$PR_NUMBER" ]]; then
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha)
+          else
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          fi
+          test "$latest" = "$HEAD_SHA"
+      - name: Reject cancelled runs
+        if: cancelled()
+        run: exit 1

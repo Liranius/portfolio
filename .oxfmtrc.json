@@ -5,6 +5,7 @@
   "semi": true,
   "endOfLine": "lf",
   "ignorePatterns": [
+    ".agents/skills/bm-*/**",
     "pnpm-lock.yaml",
     "dist/**",
     ".cache/**",
