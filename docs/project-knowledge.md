@@ -14,7 +14,7 @@
 ## 检索与维护
 
 - 先用 MCP `search_notes` 指定项目 `portfolio`，每次查少量候选，再按标识 `read_note`。结果为空或只有旧规则时换词复查，再用 `pnpm knowledge:find 作品集 React --limit 5` 进行本地字面查询。多个词取并集，不扩展近义词。默认查现行记录，`--scope pending` 核对提议或冲突，`--scope history` 追溯历史。
-- 任务开始记下 HEAD，结束执行 `pnpm knowledge:check --since <起始提交>`。没有可靠基点时，默认检查仅包含工作区变化。检查器依赖项目内 js-yaml，独立于 Python 运行时。来源使用精确的仓库相对文件路径，外部依据另在正文保留链接。
+- 任务开始记下 HEAD，结束执行 `pnpm knowledge:check --since <起始提交>`。起始提交必须是 HEAD 或其祖先。基点失效时改用已复核的祖先，无法确认时执行 `pnpm knowledge:check --all` 并记录历史覆盖限制。省略基点只检查工作区。检查器依赖项目内 js-yaml，独立于 Python 运行时。来源使用精确的仓库相对文件路径，外部依据另在正文保留链接。
 - Liranius 每季度或在重要规则变化时执行 `pnpm knowledge:check --all`。按 `nextOffset` 用 `--offset` 补读各页，逐项复查外部依据、未关联笔记、状态和替代链。检查命令只读，零告警不能证明内容有效。只有已完成语义复核的范围可以推进基点，遗留项保留原基点。
 - 旧决策被正式替代后同步维护两端关系。合并重复笔记前核对并迁移入链，保留历史快照，未经授权不删除原件。具体步骤见[项目维护技能](../.agents/skills/project-knowledge/SKILL.md)，版本和第三方范围见[许可说明](../THIRD_PARTY_NOTICES.md)。
 
