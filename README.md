@@ -56,6 +56,7 @@ pnpm dev
 - 顶栏搜索支持 Ctrl K 或 ⌘ K、上下键、Enter 和 Esc。第一次打开时加载当前语言的 `/{lang}/search.json`。作品与工具来自[栏目摘要](src/shell/directory.ts)，专题与文章来自内容集合。搜索结果使用正式页面或锚点，请求失败后可保留关键词原地重试。
 - [异常场景](e2e/recovery.spec.ts)覆盖双语 404、失效锚点、跨页失败、搜索重试、交互组件以及图片和视频加载失败。正式托管需保留缺页状态码，见[部署说明](deploy/README.md)。
 - [公共布局](src/components/SiteLayout.astro)使用 Astro ClientRouter。页面切换前保存阅读位置、取消旧页面的监听和未完成的搜索，完成后更新导航焦点。新交互在 `astro:page-load` 初始化，跨页面的监听、计时器和观察器在 `astro:before-swap` 释放。相关实现见[导航](src/site/navigation.ts)和[阅读器](src/articles/reader.ts)。
+- iOS Safari 在已滚动的页面上可能显示[空白的返回预览](https://github.com/withastro/astro/issues/16058)。[导航脚本](src/site/navigation.ts)仅在这类页面即将新增历史记录时，于 `astro:before-swap` 将旧记录的 `scrollRestoration` 设为 `auto`。Astro 随后将新记录设回 `manual`。升级路由时运行[历史记录回归测试](e2e/home.spec.ts)，再用真机从滚动后的作品集进入工程实践，继续滚动并打开关于我。左缘慢拖检查预览，分别测试取消、连续返回和工具栏前进，确认位置正确且无跳动。若上游修复后移除此处理仍通过上述验收，即可删除该兼容分支。
 - 正文使用 `overflow: clip` 限制转场快照范围，滚动仍由页面负责。开启「减少动态效果」时由 CSS 关闭转场动画。若在页面替换过程中调用 `skipTransition()`，WebKit 可能在反复进出专题目录时退出。如果新页面的弹窗在转场结束前打开，先结束这次转场再锁定滚动。改动转场时，在 WebKit 复验[普通动效下连续往返与连续搜索](e2e/home.spec.ts)、[专题连续往返](e2e/practice.spec.ts)和[筛选恢复](e2e/work.spec.ts)，同时检查吸顶导航和键盘焦点。
 
 [跨栏目回归](e2e/journeys.spec.ts)从作品筛选进入工程实践，经过专题、正文和 Plumbline，切换语言后从关于我打开作品，最后核对返回后的视图、续读及恢复默认偏好。另有禁用脚本后从文章直达工具模块说明的用例。可在 `pnpm build` 后单独运行 `pnpm exec playwright test e2e/journeys.spec.ts`。

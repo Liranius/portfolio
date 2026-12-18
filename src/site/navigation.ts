@@ -103,6 +103,16 @@ document.addEventListener(
 
 // The module is evaluated once. Each document gets its own event lifetime.
 document.addEventListener("astro:before-swap", (event) => {
+  // iOS WebKit needs the outgoing scroll position for its edge-swipe snapshot.
+  // Astro saves it in manual mode during preparation, then resets the NEW
+  // entry to manual after pushState. Leave traversals and anchors to the router.
+  if (
+    event.navigationType === "push" &&
+    scrollY > 0 &&
+    CSS.supports("-webkit-touch-callout", "none")
+  )
+    history.scrollRestoration = "auto";
+
   const theme = document.documentElement.dataset.theme;
   if (theme) event.newDocument.documentElement.dataset.theme = theme;
   else delete event.newDocument.documentElement.dataset.theme;
