@@ -80,10 +80,11 @@ def send(command, payload, host, port, known_hosts, private_key, user="portfolio
     if result.returncode:
         reason = result.stderr.decode(errors="replace")
         if "previous release restored and verified" in reason:
+            suffix = ", cleanup-deferred" if "cleanup-deferred" in reason else ""
             regression = re.search(rf"new sibling failure((?: {SIBLING}){{1,3}})\)", reason)
             if regression:
-                raise ValueError(f"new sibling failure{regression[1]}, previous release restored and verified")
-            raise ValueError("smoke failed, previous release restored and verified")
+                raise ValueError(f"new sibling failure{regression[1]}, previous release restored and verified" + suffix)
+            raise ValueError("smoke failed, previous release restored and verified" + suffix)
         if "recovery verification failed" in reason:
             raise ValueError("recovery verification failed, inspect status before retry")
         if "pending operation or stale baseline" in reason:
@@ -96,9 +97,9 @@ def send(command, payload, host, port, known_hosts, private_key, user="portfolio
     result = {k: report[k] for k in ("current", "verified", "previous", "pending")}
     if "warnings" in report:
         warnings = report["warnings"]
-        check(isinstance(warnings, list) and len(warnings) <= 4
+        check(isinstance(warnings, list) and len(warnings) <= 5
               and all(isinstance(w, str) and re.fullmatch(
-                  rf"baseline-unhealthy|sibling-(?:existing|new) {SIBLING}", w) for w in warnings),
+                  rf"baseline-unhealthy|cleanup-deferred|sibling-(?:existing|new) {SIBLING}", w) for w in warnings),
               "invalid controller warnings")
         result["warnings"] = warnings
     return result
