@@ -88,6 +88,64 @@ test("客户端导航保留公共状态，更新焦点、双语元数据和当�
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
 });
 
+for (const { ios, expected } of [
+  { ios: true, expected: "auto" },
+  { ios: false, expected: "manual" },
+]) {
+  test(`滚动后离页使用 ${expected}，连续返回和前进保留原位置`, async ({ page }) => {
+    // Desktop WebKit lacks iOS's touch callout. Exercise both branches without
+    // pretending that Playwright can render Safari's interactive swipe preview.
+    await page.addInitScript((simulateIOS) => {
+      CSS.supports = new Proxy(CSS.supports, {
+        apply(target, receiver, args: string[]) {
+          if (args[0] === "-webkit-touch-callout") return simulateIOS;
+          return Reflect.apply(target, receiver, args);
+        },
+      });
+    }, ios);
+    await page.goto("/zh/");
+    await page.locator("[data-kind=games]").click();
+    await page.locator("[data-view=list]").click();
+    const pushes = await page.evaluateHandle(() => {
+      const modes: ScrollRestoration[] = [];
+      const push = history.pushState.bind(history);
+      history.pushState = (...args) => {
+        modes.push(history.scrollRestoration);
+        push(...args);
+      };
+      return modes;
+    });
+    const nav = page.locator(".primary-nav");
+    // A locator click can move the scroll position before pressing a sticky link.
+    const leave = async (index: number, y: number) => {
+      const link = nav.locator("a").nth(index);
+      await page.evaluate((top) => scrollTo(0, top), y);
+      const position = await page.evaluate(() => scrollY);
+      expect(position).toBeGreaterThan(0);
+      await link.evaluate((a: HTMLAnchorElement) => a.click());
+      await expect(page.locator("main")).toBeFocused();
+      return position;
+    };
+    const work = await leave(1, 240);
+    await expect(page.locator("#advance")).toBeVisible();
+    const practice = await leave(2, 380);
+    await expect(nav.locator("[aria-current]")).toHaveText("关于我");
+    expect(await pushes.jsonValue()).toEqual([expected, expected]);
+    await pushes.dispose();
+    expect(await page.evaluate(() => history.scrollRestoration)).toBe("manual");
+    await page.goBack();
+    await expect(page.locator("#advance")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(practice);
+    await page.goBack();
+    await expect(page.locator("#gallery.list .item")).toHaveCount(2);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(work);
+    await page.goForward();
+    await expect(page.locator("#advance")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(practice);
+    expect(await page.evaluate(() => history.scrollRestoration)).toBe("manual");
+  });
+}
+
 test("普通动效下往返作品与工程实践，两次原生转场都完成", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/zh/");
