@@ -24,6 +24,7 @@ SIBLINGS = ("/finevent/", "/minesweeper/", "/bubble-star-game/")
 SHA256 = r"[0-9a-f]{64}"
 IDENTITY = rf"{SHA256}-{SHA256}"
 VERSION = rf"(?:initial|{IDENTITY})"
+ASSET_GRACE_SECONDS = 7 * 24 * 60 * 60
 MAX_PACKAGE = 64 * 1024 * 1024
 MAX_CONTENT = 256 * 1024 * 1024
 ROOT_FILES = {"index.html", "404.html", "articles.json", "mark.svg", "robots.txt", "sitemap.xml"}
@@ -81,26 +82,108 @@ def unpack(data, stage):
                 for a in json.loads((stage / "articles.json").read_bytes())["articles"]), "editorial content")
 
 
+def directory(path):
+    require(not path.is_symlink() and path.is_dir(), "unsafe or missing directory")
+    return path
+
+
+def file_digest(path):
+    require(not path.is_symlink() and path.is_file(), "unsafe release file")
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def manifest(tree):
+    # Only the paths admitted by unpack are public. The private manifest is never a payload.
+    files = {}
+
+    def visit(folder):
+        for path in directory(folder).iterdir():
+            require(not path.is_symlink(), "unsafe release entry")
+            if path.is_dir():
+                visit(path)
+            else:
+                name = path.relative_to(tree).as_posix()
+                if site_path(name):
+                    files[name] = file_digest(path)
+
+    visit(tree)
+    return files
+
+
+def verify_release(root, version):
+    """Check independent expected bytes, including resources outside the HTTP smoke sample."""
+    tree = directory(directory(root / "releases") / version)
+    path = tree / ".manifest.json"
+    require(not path.is_symlink() and path.is_file(), "missing release manifest")
+    expected = json.loads(path.read_bytes())
+    files = manifest(tree)
+    require(files == expected, "release checksum mismatch")
+    if version == "initial":
+        require(set(files) == {"index.html"}, "invalid initial release")
+        return {}
+    shared = directory(directory(root / "shared") / "_astro")
+    assets = {name.removeprefix("_astro/"): digest for name, digest in files.items()
+              if name.startswith("_astro/")}
+    require(REQUIRED <= files.keys() and assets, "incomplete release")
+    for name in assets:
+        cached = shared / name
+        require(not cached.is_symlink() and (tree / "_astro" / name).samefile(cached), "asset link mismatch")
+    return assets
+
+
+def asset_index(root):
+    """Each immutable filename maps to [SHA-256, last reference lost at Unix time or null]."""
+    path = root / "assets.json"
+    require(not path.is_symlink() and path.is_file(), "missing asset index")
+    records = json.loads(path.read_bytes())
+    require(isinstance(records, dict), "invalid asset index")
+    for name, row in records.items():
+        require(site_path("_astro/" + name) and isinstance(row, list) and len(row) == 2
+                and isinstance(row[0], str) and re.fullmatch(SHA256, row[0])
+                and (row[1] is None or (type(row[1]) is int and row[1] >= 0)), "invalid asset record")
+    return records
+
+
 def prepare(root, version, data):
     require(sha(data) == version.split("-")[1], "archive checksum")
-    shared = root / "shared/_astro"
-    dest = root / "releases" / version
-    with tempfile.TemporaryDirectory(dir=root) as tmp:
+    shared = directory(directory(root / "shared") / "_astro")
+    releases = directory(root / "releases")
+    dest = releases / version
+    records = asset_index(root)
+    with tempfile.TemporaryDirectory(prefix=".stage-", dir=releases) as tmp:
         stage = Path(tmp) / "site"
         stage.mkdir()
         unpack(data, stage)
-        for asset in (stage / "_astro").iterdir():
+        files = manifest(stage)
+        if dest.exists() or dest.is_symlink():
+            verify_release(root, version)
+            require(manifest(dest) == files, "version conflict")
+        persist(stage, ".manifest.json", files)
+
+        # Validate the whole batch before publishing even one new public URL.
+        assets = list((stage / "_astro").iterdir())
+        for asset in assets:
             cached = shared / asset.name
-            # Link fully written files on the same filesystem. Never replace an old hash.
+            digest = files["_astro/" + asset.name]
+            if asset.name in records:
+                require(records[asset.name][0] == digest, "asset collision")
+            require(not cached.is_symlink() and (not cached.exists() or
+                    (cached.is_file() and cached.read_bytes() == asset.read_bytes())), "asset collision")
+            records[asset.name] = [digest, None]
+        # Persist the digest before exposing the bytes. Reuse starts a fresh grace period.
+        persist(root, "assets.json", records)
+        for asset in assets:
+            cached = shared / asset.name
             if cached.exists():
-                require(not cached.is_symlink() and cached.read_bytes() == asset.read_bytes(), "asset collision")
+                asset.unlink()
+                os.link(cached, asset)
             else:
                 os.link(asset, cached)
-        if dest.exists():
-            def manifest(tree):
-                return {p.relative_to(tree): sha(p.read_bytes()) for p in tree.rglob("*") if p.is_file()}
-            require(not dest.is_symlink() and manifest(dest) == manifest(stage), "version conflict")
-        else:
+        if not dest.exists():
             stage.rename(dest)
 
 
@@ -170,13 +253,15 @@ class Smoke:
                 require(body == stream.read(16) and headers.get_content_type() == "video/mp4", "video range")
 
 
-def save(root, state):
-    # One journal records the last verified pair even across a killed SSH session.
+def persist(root, name, value):
     with tempfile.NamedTemporaryFile("w", dir=root, delete=False) as output:
-        json.dump(state, output)
-        output.flush()
-        os.fsync(output.fileno())
-    os.replace(output.name, root / "state.json")
+        try:
+            json.dump(value, output)
+            output.flush()
+            os.fsync(output.fileno())
+            os.replace(output.name, root / name)
+        finally:
+            Path(output.name).unlink(missing_ok=True)
     fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(fd)
@@ -184,8 +269,13 @@ def save(root, state):
         os.close(fd)
 
 
+def save(root, state):
+    persist(root, "state.json", state)
+
+
 def point(root, version):
-    require(re.fullmatch(VERSION, version) and (root / "releases" / version).is_dir(), "missing release")
+    require(re.fullmatch(VERSION, version), "invalid release")
+    directory(directory(root / "releases") / version)
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         link = Path(tmp) / "current"
         link.symlink_to("releases/" + version)
@@ -198,6 +288,8 @@ def initial(root, welcome):
     folder.mkdir(parents=True)
     (root / "shared/_astro").mkdir(parents=True)
     (folder / "index.html").write_bytes(welcome)
+    persist(folder, ".manifest.json", manifest(folder))
+    persist(root, "assets.json", {})
     point(root, "initial")
     save(root, {"verified": "initial", "previous": None, "pending": None})
 
@@ -206,16 +298,139 @@ def inspect(root):
     state = json.loads((root / "state.json").read_bytes())
     for k in ("verified", "previous", "pending"):
         require((k != "verified" and state[k] is None) or re.fullmatch(VERSION, state[k]), "invalid journal")
+    if state["pending"]:
+        op = state.get("operation")
+        require(state["pending"] != state["verified"] and state.get("phase") in ("switching", "checked")
+                and ((op == "rollback" and state["pending"] == state["previous"]
+                      and state.get("baseline_healthy") is None)
+                     or (op == "publish" and type(state.get("baseline_healthy")) is bool)),
+                "invalid pending operation")
     current = os.readlink(root / "current")
     require(current in ["releases/" + v for v in (state["verified"], state["pending"]) if v],
             "unexpected current pointer")
     return state, current.split("/")[1]
 
 
+def cleanup(root):
+    """Under the release lock, after the journal and pointer agree."""
+    state, current = inspect(root)
+    keep = {current, state["verified"], state["previous"], state["pending"]} - {None}
+    releases = directory(root / "releases")
+    shared = directory(directory(root / "shared") / "_astro")
+    records = asset_index(root)
+    used = set()
+    for version in keep:
+        assets = verify_release(root, version)
+        require(all(name in records and records[name][0] == digest for name, digest in assets.items()),
+                "release and asset index disagree")
+        used.update(assets)
+
+    # Remove interrupted staging and retirement directories before reusing their names.
+    for path in releases.iterdir():
+        if re.fullmatch(rf"\.stage-[a-z0-9_]{{8}}|\.retired-{VERSION}", path.name):
+            shutil.rmtree(directory(path))
+    for path in releases.iterdir():
+        if re.fullmatch(VERSION, path.name) and path.name not in keep:
+            retired = releases / (".retired-" + path.name)
+            directory(path).rename(retired)
+            shutil.rmtree(retired)
+
+    # The grace clock starts on loss of the last retained reference, never at build time.
+    now = int(time.time())
+    changed = False
+    mismatched = False
+    for asset in shared.iterdir():
+        name = asset.name
+        if name not in records:
+            continue
+        retired_at = records[name][1]
+        if name in used:
+            if retired_at is not None:
+                records[name][1] = None
+                changed = True
+        elif retired_at is None:
+            records[name][1] = now
+            changed = True
+        elif now - retired_at >= ASSET_GRACE_SECONDS:
+            require(not asset.is_symlink() and asset.is_file(), "unsafe shared asset")
+            require(asset.stat().st_nlink == 1, "asset still linked")
+            if file_digest(asset) != records[name][0]:
+                # Do not let a replacement stall grace clocks for unrelated files.
+                mismatched = True
+                continue
+            # Retain the digest even after deletion to prevent immutable URL reuse.
+            asset.unlink()
+    if changed:
+        persist(root, "assets.json", records)
+    require(not mismatched, "retired asset checksum mismatch")
+
+
+def finish_cleanup(root, warnings):
+    try:
+        cleanup(root)
+    except (OSError, Refusal, ValueError, TypeError, KeyError):
+        # Never undo a verified switch or mask a recovery because housekeeping failed.
+        warnings.append("cleanup-deferred")
+
+
+HEALTH_ERRORS = (Refusal, OSError, http.client.HTTPException, ValueError, KeyError, StopIteration)
+
+
+def public_state(state, current):
+    return {k: state[k] for k in ("verified", "previous", "pending")} | {"current": current}
+
+
+def activate(root, version, smoke):
+    # Reject a damaged rollback target before moving traffic. A live target needs no swap.
+    verify_release(root, version)
+    if os.readlink(root / "current") != "releases/" + version:
+        point(root, version)
+    smoke(root / "releases" / version)
+
+
+def complete(change):
+    previous = None
+    if change["operation"] == "publish":
+        if change["baseline_healthy"]:
+            previous = change["verified"]
+        elif change["previous"] != change["pending"]:
+            previous = change["previous"]
+    return {"verified": change["pending"], "previous": previous, "pending": None}
+
+
+def unchanged(state):
+    return {"verified": state["verified"], "previous": state["previous"], "pending": None}
+
+
 def restore(root, state, smoke):
-    point(root, state["verified"])
-    smoke(root / "releases" / state["verified"])
-    save(root, {**state, "pending": None})
+    activate(root, state["verified"], smoke)
+    save(root, unchanged(state))
+
+
+def recover(root, change, current, smoke):
+    emergency = change["operation"] == "rollback" or not change["baseline_healthy"]
+    target = change["pending"]
+    if not emergency and (current != target or change["phase"] != "checked"):
+        # Do not promote an ordinary upgrade that missed any post-switch check.
+        restore(root, change, smoke)
+        return
+    if current == change["verified"]:
+        # Before an emergency swap, retry the target only if the original still fails.
+        try:
+            activate(root, current, smoke)
+        except HEALTH_ERRORS:
+            pass
+        else:
+            save(root, unchanged(change))
+            return
+
+    # Recheck a live emergency target in place. Persistence failures must leave it live.
+    try:
+        activate(root, target, smoke)
+    except HEALTH_ERRORS:
+        restore(root, change, smoke)
+    else:
+        save(root, complete(change))
 
 
 def compare_siblings(smoke, before, warnings, *, protect=False):
@@ -236,16 +451,16 @@ def execute(root, command, source, smoke):
         state, current = inspect(root)
         op, *args = command.split()
         if op == "status":
-            return {**state, "current": current}
+            return public_state(state, current)
         warnings = []
         if op == "recover":
             require(state["pending"] == args[0], "unexpected pending version")
             before = smoke.failed_siblings()
-            restore(root, state, smoke)
+            recover(root, state, current, smoke)
             compare_siblings(smoke, before, warnings)
         else:
             require(not state["pending"] and args[0] == current, "pending operation or stale baseline")
-            previous = None
+            baseline_healthy = None
             if op == "publish":
                 target = args[1]
                 require(target != current, "already current")
@@ -253,33 +468,38 @@ def execute(root, command, source, smoke):
                 require(len(data) <= MAX_PACKAGE, "package too large")
                 prepare(root, target, data)
                 try:
-                    smoke(root / "releases" / current)
-                    previous = current
-                except (Refusal, OSError, http.client.HTTPException, ValueError, KeyError, StopIteration):
+                    activate(root, current, smoke)
+                    baseline_healthy = True
+                except HEALTH_ERRORS:
                     # Permit a repair, but never promote a broken baseline to rollback target.
                     warnings.append("baseline-unhealthy")
-                    if state["previous"] != target:
-                        previous = state["previous"]
+                    baseline_healthy = False
             else:
                 target = state["previous"]
                 require(target is not None, "no verified predecessor")
             before = smoke.failed_siblings()
-            save(root, {**state, "pending": target})
+            change = {**state, "pending": target, "operation": op,
+                      "baseline_healthy": baseline_healthy, "phase": "switching"}
+            save(root, change)
             try:
-                point(root, target)
-                smoke(root / "releases" / target)
+                activate(root, target, smoke)
                 # Only a normal upgrade has a healthy baseline worth reverting to.
-                compare_siblings(smoke, before, warnings, protect=previous == current)
+                compare_siblings(smoke, before, warnings, protect=baseline_healthy is True)
             except Exception as error:
                 try:
                     restore(root, state, smoke)
                 except Exception:
                     raise Refusal("recovery verification failed, check status") from None
                 reason = str(error) if isinstance(error, Refusal) else type(error).__name__
-                raise Refusal(f"previous release restored and verified ({reason})") from None
-            save(root, {"verified": target, "previous": previous, "pending": None})
+                finish_cleanup(root, warnings)
+                suffix = " cleanup-deferred" if "cleanup-deferred" in warnings else ""
+                raise Refusal(f"previous release restored and verified ({reason}){suffix}") from None
+            # A write failure here leaves a recoverable journal, never an automatic switch back.
+            save(root, {**change, "phase": "checked"})
+            save(root, complete(change))
+        finish_cleanup(root, warnings)
         state, current = inspect(root)
-        return {**state, "current": current, "warnings": warnings}
+        return {**public_state(state, current), "warnings": warnings}
 
 
 def main():

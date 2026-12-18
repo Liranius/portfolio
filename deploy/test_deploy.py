@@ -4,6 +4,7 @@ import argparse
 import contextlib
 import fcntl
 import getpass
+import grp
 import io
 import http.client
 import json
@@ -22,6 +23,7 @@ import zipfile
 
 import controller as site
 import release
+import ssh_policy
 
 HERE = Path(__file__).resolve().parent
 
@@ -164,6 +166,120 @@ http {{
         yield site.Smoke(number, str(ca), 0)
 
 
+def check_policy(conf, base, snippet, inventory):
+    def unrelated():
+        return subprocess.check_output(
+            ["/usr/sbin/sshd", "-T", "-f", conf, "-C",
+             "user=other-account,host=example.invalid,addr=192.0.2.8,laddr=192.0.2.1,lport=2222"],
+            text=True)
+
+    def candidate_ok():
+        result = subprocess.run(["bash", HERE / "prepare-host.sh", "--check-candidate", inventory, conf],
+                                capture_output=True, text=True, timeout=15)
+        assert "192.0.2." not in result.stderr and "example.invalid" not in result.stderr
+        if result.returncode:
+            assert "unexpected sshd setting" in result.stderr, result.stderr
+        return result.returncode == 0
+
+    conf.write_text(base)
+    original = unrelated()
+    assert not candidate_ok()
+    conf.write_text(base + snippet)
+    assert unrelated() == original
+    assert candidate_ok()
+    for bad in ("ForceCommand internal-sftp", "AuthorizedKeysFile .ssh/second",
+                "PasswordAuthentication yes", "DisableForwarding no", "PermitTTY yes"):
+        conf.write_text(base + "Match User portfolio-deploy\n    " + bad + "\n" + snippet)
+        assert not candidate_ok(), bad
+    print("PASS effective sshd preflight, precedence conflicts and unchanged unrelated account", flush=True)
+
+
+def check_key_activation(folder, conf, base, local, entry, inventory, auth):
+    # The real sshd resolves the unprivileged test user's groups. Only the Python
+    # account record and installation paths are mapped to the disposable fixture.
+    public = folder / "test.pub"
+    keys = folder / ".ssh/authorized_keys"
+    keys.parent.mkdir()
+    identity = Mock(pw_uid=os.getuid(), pw_dir=str(folder), pw_shell="/bin/sh")
+    group = grp.getgrgid(os.getgid()).gr_name
+    rule = "Match Group " + group + " Address 192.0.2.77\n    ForceCommand internal-sftp\n"
+    contexts = inventory.read_text()
+    with (patch.multiple(ssh_policy, ACCOUNT=getpass.getuser(), HOME=folder, LIB=folder, KEYS=keys,
+                         COMMAND=f"/usr/bin/python3 -I -B {entry}", SSHD=("/usr/sbin/sshd", "-f", str(conf))),
+          patch.object(ssh_policy.pwd, "getpwnam", return_value=identity) as account):
+        def enable():
+            ssh_policy.install_key(public, inventory)
+
+        conf.write_text(base + local)
+        try:
+            enable()
+        except FileNotFoundError:
+            assert not keys.exists()
+        else:
+            raise AssertionError("missing initialization marker accepted")
+        (folder / ".initialized").touch()
+        account.side_effect = KeyError()
+        expect_failure(enable, "initialize the deployment identity")
+        account.side_effect = None
+        identity.pw_dir = "/wrong-home"
+        expect_failure(enable, "unexpected deployment identity")
+        identity.pw_dir = str(folder)
+        for invalid in ("# empty", "localhost 127.0.0.1 127.0.0.1 22", "host 192.0.2.77 192.0.2.1",
+                        "host 192.0.2.77 192.0.2.1 65536", "host,user=other 192.0.2.77 192.0.2.1 22"):
+            inventory.write_text(invalid)
+            expect_failure(enable, "connection")
+        assert not keys.exists()
+        print("PASS missing identity, incomplete initialization and missing or invalid SSH contexts block keys", flush=True)
+
+        inventory.write_text(contexts)
+        ssh_policy.preflight(inventory)
+        assert not keys.exists()
+        # Change policy after a successful check. The first row still passes.
+        for condition in ("Address 192.0.2.77", "Host second.example.invalid", "Host 192.0.2.77",
+                          "LocalAddress 192.0.2.1", "LocalPort 2222", "Group " + group + " Address 192.0.2.77"):
+            earlier = "Match " + condition + "\n    ForceCommand internal-sftp\n"
+            conf.write_text(base + earlier + local)
+            expect_failure(enable, "row 2: unexpected sshd setting: forcecommand")
+            assert not keys.exists(), condition
+        print("PASS key activation rechecks source, host, destination, port and live group conflicts", flush=True)
+
+        conf.write_text(base + local + rule)
+        enable()
+        assert keys.read_text() == auth and keys.stat().st_mode & 0o777 == 0o644
+        inode = keys.stat().st_ino
+        try:
+            enable()
+        except FileExistsError:
+            assert keys.stat().st_ino == inode and keys.read_text() == auth
+            assert list(keys.parent.iterdir()) == [keys]
+        else:
+            raise AssertionError("existing key replaced")
+        print("PASS dedicated precedence permits atomic activation once, retry cannot replace the key", flush=True)
+
+
+def check_ssh_limits(folder, number, pin, key):
+    known = folder / "known_hosts"
+    known.write_text(pin)
+    extra = folder / "unlisted"
+    run("ssh-keygen", "-q", "-N", "", "-t", "ed25519", "-f", extra)
+
+    def rejected(reason, options, identity=key, command="status"):
+        args = ["ssh", "-F", "/dev/null", "-p", str(number), "-i", identity,
+                "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+                "-o", f"UserKnownHostsFile={known}", "-o", "GlobalKnownHostsFile=/dev/null",
+                *options, f"{getpass.getuser()}@127.0.0.1", command]
+        result = subprocess.run(args, input="", env={"PATH": os.environ["PATH"]}, capture_output=True,
+                                text=True, timeout=10)
+        assert result.returncode and reason in result.stderr, (reason, result.returncode, result.stderr)
+
+    rejected("Permission denied", ["-T"], identity=extra)
+    rejected("PTY allocation request failed", ["-tt"])
+    rejected("remote port forwarding failed", ["-T", "-o", "ExitOnForwardFailure=yes",
+                                                "-R", "127.0.0.1:0:127.0.0.1:1"])
+    rejected("invalid operation", ["-T"], command="printf disallowed")
+    print("PASS denied unlisted key, TTY, port forwarding and arbitrary command over loopback SSH", flush=True)
+
+
 @contextlib.contextmanager
 def ssh(folder, root, probe):
     number = port()
@@ -189,23 +305,26 @@ except controller.Refusal as e:
     auth = subprocess.check_output(
         ["bash", HERE / "prepare-host.sh", "--render-key", folder / "test.pub"], text=True)
     assert auth.startswith('restrict,command="/usr/bin/python3 -I -B /usr/local/lib/portfolio/controller.py" ')
-    (folder / "authorized_keys").write_text(auth.replace("/usr/local/lib/portfolio/controller.py", str(entry)))
+    expected = auth.replace("/usr/local/lib/portfolio/controller.py", str(entry))
     conf = folder / "sshd_config"
-    conf.write_text(f"""ListenAddress 127.0.0.1
+    base = f"""ListenAddress 127.0.0.1
 Port {number}
 AllowUsers {getpass.getuser()}
 PidFile {folder}/sshd.pid
 HostKey {host}
-AuthorizedKeysFile {folder}/authorized_keys
-AuthenticationMethods publickey
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-PermitTTY no
-DisableForwarding yes
-PermitUserRC no
-""")
+"""
+    snippet = (HERE / "portfolio-sshd.conf").read_text()
+    inventory = folder / "connections"
+    inventory.write_text("first.example.invalid 192.0.2.8 192.0.2.2 22\n"
+                         "second.example.invalid 192.0.2.77 192.0.2.1 2222\n")
+    check_policy(conf, base, snippet, inventory)
+    local = snippet.replace("Match User portfolio-deploy", "Match User " + getpass.getuser())
+    local = local.replace("/var/lib/portfolio-deploy/.ssh/authorized_keys", str(folder / ".ssh/authorized_keys"))
+    local = local.replace("/usr/local/lib/portfolio/controller.py", str(entry))
+    check_key_activation(folder, conf, base, local, entry, inventory, expected)
     pin = f"[127.0.0.1]:{number} " + (folder / "host.pub").read_text()
     with daemon(folder, number, "/usr/sbin/sshd", "-e", "-D", "-f", conf):
+        check_ssh_limits(folder, number, pin, key)
         transport = release.send
         def send(cmd, payload=b"", pinned=pin):
             return transport(cmd, payload, "127.0.0.1", number, pinned, key.read_text(), getpass.getuser())
@@ -419,7 +538,7 @@ def exercise(root, probe, send, data, commit):
     assert result["current"] == "initial" and result["warnings"] == ["sibling-existing /finevent/"]
     assert send("status") == {"current": "initial", "verified": "initial", "previous": None, "pending": None}
     assert probe.request("/")[0] == b"Welcome to nginx!"
-    home.unlink()
+    assert not home.parent.exists()
     result = send(f"publish initial {first}", data)
     assert result["verified"] == first and result["warnings"] == ["sibling-existing /finevent/"]
     outage.unlink()
@@ -436,6 +555,14 @@ def exercise(root, probe, send, data, commit):
     second = f"{change_last_digit(commit)}-{site.sha(second_data)}"
     assert send(f"publish {first} {second}", second_data)["previous"] == first
     assert probe.request("/")[0].endswith(b"<!-- second -->")
+    shared = root / "shared/_astro"
+    releases = root / "releases"
+    assert {p.name for p in releases.iterdir()} == {first, second}
+    assets = list((releases / first / "_astro").iterdir())
+    for asset in assets:
+        assert asset.samefile(releases / second / "_astro" / asset.name)
+        assert asset.samefile(shared / asset.name) and asset.stat().st_nlink == 3
+    print(f"PASS {len(assets)} shared inodes, {sum(p.stat().st_size for p in assets)} duplicate bytes avoided", flush=True)
     # Even a newly failing sibling cannot veto restoration of the site.
     sibling = root / "releases" / first / "finevent-down"
     sibling.touch()
@@ -450,6 +577,7 @@ def exercise(root, probe, send, data, commit):
     reg_id = f"{commit}-{site.sha(regression)}"
     expect_failure(lambda: send(f"publish {first} {reg_id}", regression), "new sibling failure /finevent/")
     assert send("status") == {"current": first, "verified": first, "previous": None, "pending": None}
+    assert not (releases / reg_id).exists()
     probe.request("/finevent/")
     print("PASS new sibling outage reverts healthy upgrade only, never manual rollback", flush=True)
     # Produce a real HTTP 404 during post-switch verification, then verify recovery.
@@ -482,6 +610,7 @@ def exercise(root, probe, send, data, commit):
     home.touch()
     expect_failure(lambda: send(f"publish {first} {bad_id}", broken), "recovery verification failed")
     assert send("status") == {"current": first, "verified": first, "previous": None, "pending": bad_id}
+    assert (releases / bad_id).is_dir() and (releases / first).is_dir()
     expect_failure(lambda: local(f"recover {bad_id}"), "HTTP 500")
     expect_failure(lambda: local(f"publish {first} {second}", second_data), "pending operation")
     home.unlink()
@@ -493,7 +622,7 @@ def exercise(root, probe, send, data, commit):
     repaired = check_dispatch(send, second_data, second, first)
     assert repaired["warnings"] == ["baseline-unhealthy", "sibling-existing /finevent/"]
     assert repaired["previous"] is None and repaired["pending"] is None
-    home.unlink()
+    assert not home.parent.exists()
     outage.unlink()
     probe(root / "releases" / second)
     expect_failure(lambda: local(f"rollback {second}"), "no verified predecessor")
@@ -508,6 +637,326 @@ def exercise(root, probe, send, data, commit):
     assert send(f"rollback {reg_id}")["current"] == second
     probe.request("/finevent/")
     print("PASS repair retains earlier good predecessor and reports new sibling failure", flush=True)
+
+
+def check_retention(root, probe, send, commit):
+    releases = root / "releases"
+    shared = root / "shared/_astro"
+    prior = send("status")["current"]
+    extra = "extra.abcdefgh.css"
+    url = "/_astro/" + extra
+    grace = site.ASSET_GRACE_SECONDS
+    assert grace == 7 * 86400
+    # Small, independently verifiable packages keep the time and fault tests fast.
+    files = {name: (root / "current" / name).read_bytes() for name in site.REQUIRED}
+    files.update({"articles.json": b'{"articles":[]}', "_astro/test.abcdefgh.js": b"test()",
+                  "_astro/test.abcdefgh.css": b"html{}"})
+
+    def candidate(label, additions=None):
+        data = package(None, {**files, "index.html": label.encode(), **(additions or {})})
+        return f"{commit}-{site.sha(data)}", data
+
+    def publish(baseline, candidate):
+        target, data = candidate
+        return site.execute(root, f"publish {baseline} {target}", io.BytesIO(data), probe)
+
+    def retained(*names):
+        assert {p.name for p in releases.iterdir() if re.fullmatch(site.VERSION, p.name)} == set(names)
+
+    a, b, c = (candidate(label) for label in ("A", "B", "C"))
+    with patch.object(site.os, "link", side_effect=OSError("injected hard link failure")):
+        try:
+            publish(prior, a)
+        except OSError as exc:
+            assert "injected hard link failure" in str(exc)
+        else:
+            raise AssertionError("link failure did not stop publication")
+    assert send("status") == dict(current=prior, verified=prior, previous=None, pending=None)
+    assert set(releases.iterdir()) == {releases / prior}
+    probe(releases / prior)
+    print("PASS hard link failure before switch leaves healthy current and no partial stage", flush=True)
+
+    # Advance only the controller clock. TLS, sshd and the host keep their real clocks.
+    start = int(time.time())
+    with patch.object(site, "time", wraps=time) as clock:
+        clock.time.return_value = start
+        assert publish(prior, a)["previous"] == prior
+        retained(prior, a[0])
+        assert site.asset_index(root)[extra][1] is None
+        clock.time.return_value += 2 * grace
+        assert publish(a[0], b)["previous"] == a[0]
+        retained(a[0], b[0])
+        retired = clock.time.return_value
+        assert site.asset_index(root)[extra][1] == retired
+        assert (shared / extra).stat().st_nlink == 1
+        assert probe.request(url)[0] == b"body {}"
+        clock.time.return_value += grace - 1
+        assert publish(b[0], c)["previous"] == b[0]
+        assert probe.request(url)[0] == b"body {}"
+        clock.time.return_value += 1
+        assert send("status")["current"] == c[0]
+        assert probe.request(url)[0] == b"body {}"  # status has no cleanup side effects
+        report = site.execute(root, f"rollback {c[0]}", io.BytesIO(), probe)
+        assert report["current"] == b[0] and report["previous"] is None and not report["warnings"]
+        retained(b[0])
+        probe.request(url, 404)
+        assert not (shared / extra).exists()
+        wrong = candidate("conflict", {"_astro/new.abcdefgh.css": b"new", "_astro/" + extra: b"changed"})
+        expect_failure(lambda: publish(b[0], wrong), "asset collision")
+        assert not (shared / "new.abcdefgh.css").exists()
+        retained(b[0])
+        reuse = candidate("reuse", {"_astro/" + extra: b"body {}"})
+        assert publish(b[0], reuse)["previous"] == b[0]
+        assert site.asset_index(root)[extra][1] is None
+        assert probe.request(url)[0] == b"body {}"
+        clock.time.return_value += grace * 2
+        assert publish(reuse[0], c)["previous"] == reuse[0]
+        assert publish(c[0], a)["previous"] == c[0]
+        assert site.asset_index(root)[extra][1] == clock.time.return_value
+        assert probe.request(url)[0] == b"body {}"
+    print("PASS last-reference grace, read-only status, expiry at 7 days, digest history and reuse", flush=True)
+
+    # Kill just after the switch. Neither an older verified pair nor the pending site may be collected.
+    pending = candidate("pending", {"_astro/pending.abcdefgh.css": b"pending"})
+    point = site.point
+
+    def interrupted(store, version):
+        point(store, version)
+        raise KeyboardInterrupt()
+
+    with patch.object(site, "point", interrupted):
+        try:
+            publish(a[0], pending)
+        except KeyboardInterrupt:
+            pass
+        else:
+            raise AssertionError("switch was not interrupted")
+    state = send("status")
+    assert state == dict(verified=a[0], previous=c[0], current=pending[0], pending=pending[0])
+    with (root / ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        site.cleanup(root)
+    retained(c[0], a[0], pending[0])
+    assert probe.request("/_astro/pending.abcdefgh.css")[0] == b"pending"
+    assert send(f"recover {pending[0]}")["current"] == a[0]
+    retained(c[0], a[0])
+    print("PASS interrupted switch protects current, pending, verified and previous through recovery", flush=True)
+
+    # Crash inside a retirement. The verified operation stands, and the next mutation retries.
+    rmtree = shutil.rmtree
+
+    def disk_failure(path, *args, **kwargs):
+        if Path(path).name.startswith(".retired-"):
+            raise OSError("injected cleanup failure")
+        return rmtree(path, *args, **kwargs)
+
+    with patch.object(site.shutil, "rmtree", disk_failure):
+        report = publish(a[0], b)
+    assert report["warnings"] == ["cleanup-deferred"] and report["current"] == b[0]
+    assert (releases / (".retired-" + c[0])).is_dir()
+    assert probe.request("/")[0] == b"B"
+    retained(a[0], b[0])
+    stage = releases / ".stage-test1234"
+    stage.mkdir()
+    unmanaged = releases / "operator-notes"
+    unmanaged.write_bytes(b"keep")
+    assert send(f"rollback {b[0]}")["current"] == a[0]
+    assert set(releases.iterdir()) == {releases / a[0], unmanaged}
+    assert unmanaged.read_bytes() == b"keep"
+    print("PASS cleanup I/O failure, committed switch, retry on rollback and orphan stage removal", flush=True)
+
+    # A look-alike symlink must never delete a directory outside the store.
+    sentinel = root.parent / "sentinel"
+    sentinel.mkdir()
+    (sentinel / "file").write_bytes(b"keep")
+    link = releases / c[0]
+    link.symlink_to(sentinel, target_is_directory=True)
+    result = send(f"publish {a[0]} {b[0]}", b[1])
+    assert result["warnings"] == ["cleanup-deferred"] and result["current"] == b[0]
+    broken = candidate("fault", {"_astro/outage.abcdefgh.css": b"body {}"})
+    expect_failure(lambda: send(f"publish {b[0]} {broken[0]}", broken[1]), "cleanup-deferred")
+    assert send("status") == dict(verified=b[0], previous=a[0], current=b[0], pending=None)
+    assert link.is_symlink() and (sentinel / "file").read_bytes() == b"keep"
+    link.unlink()
+    result = send(f"rollback {b[0]}")
+    assert result["current"] == a[0] and not result["warnings"]
+    retained(a[0])
+    probe(releases / a[0])
+    print("PASS unsafe release link deferred on success and auto-restore, recovery without download", flush=True)
+
+    assert send(f"publish {a[0]} {b[0]}", b[1])["previous"] == a[0]
+    index = root / "assets.json"
+    saved = index.read_bytes()
+    index.write_bytes(b'{"bad-entry": null}')
+    expect_failure(lambda: publish(b[0], c), "invalid asset record")
+    assert send("status") == dict(current=b[0], verified=b[0], previous=a[0], pending=None)
+    report = send(f"rollback {b[0]}")
+    assert report["current"] == a[0] and report["warnings"] == ["cleanup-deferred"]
+    retained(a[0], b[0])
+    assert probe.request("/")[0] == b"A"
+    index.write_bytes(saved)
+    assert send(f"publish {a[0]} {c[0]}", c[1])["warnings"] == []
+    retained(a[0], c[0])
+    probe(releases / c[0])
+    print("PASS malformed index blocks publication, allows rollback and defers collection until repaired", flush=True)
+
+
+def check_interrupted_changes(root, probe, send, commit):
+    releases = root / "releases"
+    original = send("status")["current"]
+    files = {name: (root / "current" / name).read_bytes() for name in site.REQUIRED}
+
+    def candidate(label):
+        data = package(None, {**files, "index.html": label.encode(), "_astro/resume.abcdefgh.js": b"test()",
+                              "_astro/resume.abcdefgh.css": b"body{}"})
+        return f"{commit}-{site.sha(data)}", data
+
+    def run(command, data=b""):
+        return site.execute(root, command, io.BytesIO(data), probe)
+
+    def interrupt(command, data=b"", *, at):
+        save, point = site.save, site.point
+
+        def save_or_fail(store, state):
+            if at == "final" and state["pending"] is None:
+                raise OSError("injected final write failure")
+            save(store, state)
+
+        def point_or_stop(store, version):
+            if at == "before":
+                raise KeyboardInterrupt()
+            point(store, version)
+            if at == "after":
+                raise KeyboardInterrupt()
+
+        with patch.object(site, "save", save_or_fail), patch.object(site, "point", point_or_stop):
+            try:
+                run(command, data)
+            except KeyboardInterrupt:
+                assert at in ("before", "after")
+            except OSError as error:
+                assert at == "final" and str(error) == "injected final write failure"
+            else:
+                raise AssertionError("interruption did not occur")
+        state, current = site.inspect(root)
+        assert state["phase"] == ("checked" if at == "final" else "switching")
+        assert current == (state["verified"] if at == "before" else state["pending"])
+        return state
+
+    def finish_live(target, expected_previous):
+        assert probe.request("/")[0] == (releases / target / "index.html").read_bytes()
+        # A successful final response alone would miss a transient switch back to the outage.
+        with patch.object(site, "point", side_effect=AssertionError("unnecessary pointer swap")):
+            result = run("recover " + target)
+        assert result["verified"] == result["current"] == target
+        assert result["pending"] is None and result["previous"] == expected_previous
+        assert send("status") == dict(current=target, verified=target, previous=expected_previous, pending=None)
+        probe(releases / target)
+
+    bad, data = candidate("outage")
+    assert run(f"publish {original} {bad}", data)["previous"] == original
+    (root / "current/home-down").touch()
+    probe.request("/", 500)
+    change = interrupt("rollback " + bad, at="final")
+    assert change["operation"] == "rollback" and change["pending"] == original
+    finish_live(original, None)
+    assert not (releases / bad).exists()
+    print("PASS interrupted rollback keeps serving the healthy predecessor after final write failure", flush=True)
+
+    fixed, repair = candidate("fixed")
+    for at in ("after", "final"):
+        assert run(f"publish {original} {bad}", data)["previous"] == original
+        (root / "current/home-down").touch()
+        change = interrupt(f"publish {bad} {fixed}", repair, at=at)
+        assert change["operation"] == "publish" and change["baseline_healthy"] is False
+        finish_live(fixed, original)
+        assert not (releases / bad).exists()
+        assert send("rollback " + fixed)["verified"] == original
+    print("PASS interrupted repair rechecks live target and retains earlier healthy fallback", flush=True)
+
+    change = interrupt(f"publish {original} {bad}", data, at="final")
+    assert change["baseline_healthy"] is True
+    finish_live(bad, original)
+    (root / "current/home-down").touch()
+    interrupt("rollback " + bad, at="before")
+    probe.request("/", 500)
+    assert send("recover " + original)["current"] == original
+    probe(releases / original)
+    print("PASS verified upgrade resumes after journal failure, pre-switch emergency rollback retries", flush=True)
+
+    # An earlier successful check cannot vouch for bytes that changed during the outage.
+    interrupt(f"publish {original} {fixed}", repair, at="final")
+    (releases / fixed / "en/index.html").write_bytes(b"changed")
+    recovered = send("recover " + fixed)
+    assert recovered["verified"] == original and recovered["pending"] is None
+    assert not (releases / fixed).exists()
+    probe(releases / original)
+    print("PASS recovery revalidates even a checked target and rejects post-interruption damage", flush=True)
+
+
+def check_damaged_files(root, probe, send, data, commit):
+    releases, shared = root / "releases", root / "shared/_astro"
+    good = send("status")["current"]
+    bad = f"{commit}-{site.sha(data)}"
+    assert send(f"publish {good} {bad}", data)["previous"] == good
+    tree = releases / bad
+    probe.request("/.manifest.json", 404)
+    recorded = json.loads((tree / ".manifest.json").read_bytes())
+    assert recorded == site.manifest(tree)
+    html = (tree / "zh/index.html").read_text()
+    for ext in ("js", "css"):
+        asset = next(p for p in (tree / "_astro").glob("*." + ext) if p.name in html)
+        cached = shared / asset.name
+        assert asset.samefile(cached) and cached.stat().st_size > 0
+        cached.write_bytes(b"")
+        assert asset.read_bytes() == b"" and probe.request("/_astro/" + asset.name)[0] == b""
+    expect_failure(lambda: site.verify_release(root, bad), "checksum mismatch")
+
+    files = {name: (releases / good / name).read_bytes() for name in site.REQUIRED}
+    repair = package(None, {**files, "index.html": b"repaired", "_astro/new.abcdefgh.js": b"test()",
+                            "_astro/new.abcdefgh.css": b"html{}"})
+    fixed = f"{commit}-{site.sha(repair)}"
+    result = send(f"publish {bad} {fixed}", repair)
+    assert result["previous"] == good and result["warnings"] == ["baseline-unhealthy"]
+    assert (releases / good).is_dir() and not tree.exists()
+    print("PASS full manifest detects corrupt linked homepage JS/CSS and saves the healthy predecessor", flush=True)
+
+    page = releases / good / "zh/search.json"
+    before = page.read_bytes()
+    page.write_bytes(b"truncated")
+    with patch.object(site, "point", wraps=site.point) as point:
+        expect_failure(lambda: site.execute(root, "rollback " + fixed, io.BytesIO(), probe), "checksum mismatch")
+        point.assert_not_called()
+    assert send("status") == dict(current=fixed, verified=fixed, previous=good, pending=None)
+    assert probe.request("/")[0] == b"repaired"
+    page.write_bytes(before)
+    assert send("rollback " + fixed)["current"] == good
+    probe(releases / good)
+    print("PASS corrupt rollback target is rejected before any switch, restored target can be retried", flush=True)
+
+    # Atomic replacement by an unrelated file also leaves just one link. Never delete it by name.
+    victim = shared / "new.abcdefgh.css"
+    swap = root / "replacement"
+    swap.write_bytes(b"foreign bytes")
+    swap.replace(victim)
+    assert victim.stat().st_nlink == 1
+    records = site.asset_index(root)
+    # A damaged file must not prevent expiry of another, correctly indexed file.
+    other = shared / "new.abcdefgh.js"
+    for asset in (victim, other):
+        records[asset.name][1] = int(time.time()) - site.ASSET_GRACE_SECONDS
+    site.persist(root, "assets.json", records)
+    newer = package(None, {**files, "index.html": b"next", "_astro/next.abcdefgh.js": b"test()",
+                           "_astro/next.abcdefgh.css": b"html{}"})
+    target = f"{commit}-{site.sha(newer)}"
+    result = send(f"publish {good} {target}", newer)
+    assert result["current"] == target and result["warnings"] == ["cleanup-deferred"]
+    assert not other.exists()
+    assert victim.read_bytes() == b"foreign bytes" and site.asset_index(root)[victim.name] == records[victim.name]
+    victim.write_bytes(b"html{}")
+    assert send("rollback " + target)["warnings"] == []
+    assert not victim.exists()
+    print("PASS expiry keeps mismatched bytes, reports deferred cleanup and retries after correction", flush=True)
 
 
 def main():
@@ -530,6 +979,9 @@ def main():
         with nginx(folder, root, Path(args.nginx).resolve(), Path(args.mime).resolve()) as probe:
             with ssh(folder, root, probe) as send:
                 exercise(root, probe, send, data, commit)
+                check_retention(root, probe, send, commit)
+                check_interrupted_changes(root, probe, send, commit)
+                check_damaged_files(root, probe, send, data, commit)
     print(f"PASS manual status, publish, rollback and recover with Git SHA-256 HEAD {commit}", flush=True)
 
 
