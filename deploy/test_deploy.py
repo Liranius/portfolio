@@ -8,6 +8,7 @@ import io
 import http.client
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import socket
@@ -23,6 +24,23 @@ import controller as site
 import release
 
 HERE = Path(__file__).resolve().parent
+
+
+def checkout_commit():
+    # WSL cannot resolve the drive-letter gitdir in a Git for Windows linked checkout.
+    link = HERE.parent / ".git"
+    windows_link = link.is_file() and re.match(r"gitdir: [A-Za-z]:[\\/]", link.read_text())
+    git = "git.exe" if windows_link else "git"
+    commit = subprocess.check_output([git, "rev-parse", "--verify", "HEAD^{commit}"],
+                                     cwd=HERE.parent, text=True).strip()
+    assert re.fullmatch(r"[0-9a-f]{64}", commit), "expected a full SHA-256 Git object ID"
+    assert os.environ.get("GITHUB_SHA", commit) == commit, "checkout differs from GITHUB_SHA"
+    return commit
+
+
+def change_last_digit(value):
+    # Preserve the first 63 digits so prefix-only comparisons fail this test.
+    return value[:-1] + ("1" if value[-1] == "0" else "0")
 
 
 def run(*command):
@@ -243,14 +261,44 @@ def check_routes(probe):
     print("PASS nginx -t, scoped 308 with path, encoded query, duplicate keys and sibling isolation", flush=True)
 
 
+def workflow_env(commit, operation, expected=""):
+    return dict(GITHUB_REPOSITORY="Liranius/portfolio", GITHUB_SHA=commit, GITHUB_REF="refs/heads/main",
+                GITHUB_EVENT_NAME="workflow_dispatch", OPERATION=operation,
+                CI_RUN="12" if operation == "publish" else "", EXPECTED=expected,
+                SSH_HOST="127.0.0.1", SSH_HOST_KEYS="fixture", SSH_IDENTITY="fixture")
+
+
+def control(send, commit, operation, expected=""):
+    """Run the manual client for non-publish operations through the test SSH connection."""
+    with (patch.object(release, "api", return_value={"sha": commit}) as api,
+          patch.object(release, "send", lambda cmd, payload, *_: send(cmd, payload))):
+        report = release.release(workflow_env(commit, operation, expected))
+        api.assert_called_once_with("repos/Liranius/portfolio/commits/main")
+        return report
+
+
+def check_invalid_versions(local, commit, digest):
+    invalid = (commit[:40], commit[:-1], commit + "0", commit[:-1] + "g")
+    versions = [f"{bad}-{digest}" for bad in invalid]
+    versions += [f"{commit}-{bad}" for bad in (digest[:40], digest[:-1], digest + "0", digest[:-1] + "g")]
+    with (patch.object(release, "api", side_effect=AssertionError("unexpected GitHub contact")),
+          patch.object(release, "send", side_effect=AssertionError("unexpected SSH contact"))):
+        for bad in invalid:
+            expect_failure(lambda: release.release(workflow_env(bad, "status")), "invalid commit")
+        for version in versions:
+            expect_failure(lambda: release.release(workflow_env(commit, "rollback", version)), "reviewed version")
+            for cmd in (f"publish initial {version}", f"rollback {version}", f"recover {version}"):
+                expect_failure(lambda: local(cmd), "invalid operation")
+    print("PASS reject truncated, overlong and non-hex Git IDs and package digests", flush=True)
+
 
 def check_dispatch(send, data, expected_id, baseline="initial"):
     """Use the real release client. Replace GitHub HTTP only, and pin the local test account."""
-    repo = "Liranius/portfolio"
-    commit = expected_id[:40]
-    env = dict(GITHUB_REPOSITORY=repo, GITHUB_SHA=commit, GITHUB_REF="refs/heads/main",
-               GITHUB_EVENT_NAME="workflow_dispatch", OPERATION="publish", CI_RUN="12",
-               EXPECTED=baseline, SSH_HOST="127.0.0.1", SSH_HOST_KEYS="fixture", SSH_IDENTITY="fixture")
+    commit, checksum = expected_id.split("-")
+    assert checksum == site.sha(data)
+    env = workflow_env(commit, "publish", baseline)
+    repo = env["GITHUB_REPOSITORY"]
+    mismatch = change_last_digit(commit)
     run_info = dict(id=12, event="push", head_branch="main", head_sha=commit, run_attempt=2,
                     head_repository={"full_name": repo}, path=".github/workflows/quality.yml",
                     status="completed", conclusion="success")
@@ -285,7 +333,7 @@ def check_dispatch(send, data, expected_id, baseline="initial"):
 
     with patch.object(release, "send", side_effect=AssertionError("unexpected SSH contact")):
         for change in [dict(event="pull_request"), dict(head_branch="testing"), dict(conclusion="failure"),
-                       dict(head_sha="a" * 40), dict(head_repository={"full_name": "fork/portfolio"}),
+                       dict(head_sha=mismatch), dict(head_repository={"full_name": "fork/portfolio"}),
                        dict(path=".github/workflows/other.yml")]:
             expect_failure(lambda: dispatch(workflow=change), "unverified CI")
         expect_failure(lambda: dispatch(event=dict(GITHUB_REF="refs/heads/test")), "manual dispatch")
@@ -293,11 +341,13 @@ def check_dispatch(send, data, expected_id, baseline="initial"):
         expect_failure(lambda: dispatch(event=dict(EXPECTED="")), "reviewed version")
         expect_failure(lambda: dispatch(metadata=dict(expired=True)), "unexpected artifact")
         expect_failure(lambda: dispatch(metadata=dict(name="portfolio-12-1")), "unexpected artifact")
+        expect_failure(lambda: dispatch(metadata=dict(workflow_run=dict(id=12, head_sha=mismatch))),
+                       "unexpected artifact")
         expect_failure(lambda: dispatch(payload=valid[:-1]), "artifact digest")
         corrupt = bundle("0" * 64)
         expect_failure(lambda: dispatch(metadata=dict(digest="sha256:" + site.sha(corrupt)),
                                         payload=corrupt), "package checksum")
-        expect_failure(lambda: dispatch(latest="0" * 40), "main advanced")
+        expect_failure(lambda: dispatch(latest=mismatch), "main advanced")
     with patch.object(release, "send", lambda cmd, payload, *_: send(cmd, payload)):
         report = dispatch()
         assert report["verified"] == expected_id
@@ -331,16 +381,19 @@ def compare_package(data, probe):
     print(f"PASS {count} payloads compared via HTTPS and {count} exact 308 locations", flush=True)
 
 
-def exercise(root, probe, send, data):
+def exercise(root, probe, send, data, commit):
     def local(cmd, payload=b"", smoke=probe):
         return site.execute(root, cmd, io.BytesIO(payload), smoke)
 
-    first = "1" * 40 + "-" + site.sha(data)
+    first = f"{commit}-{site.sha(data)}"
+    assert control(send, commit, "status")["current"] == "initial"
+    check_invalid_versions(local, commit, site.sha(data))
     check_routes(probe)
-    assert send("status")["current"] == "initial"
     expect_failure(lambda: send("status", pinned="untrusted"), "connection interrupted")
     expect_failure(lambda: send("not-a-release"), "connection interrupted")
     expect_failure(lambda: send(f"publish initial {first}", data[:128]), "connection interrupted")
+    wrong_checksum = change_last_digit(site.sha(data))
+    expect_failure(lambda: local(f"publish initial {commit}-{wrong_checksum}", data), "archive checksum")
     assert send("status")["current"] == "initial"
     print("PASS ephemeral SSH, host pin, forced command, checksum refusal", flush=True)
     with (root / ".lock").open("a") as lock:
@@ -348,12 +401,13 @@ def exercise(root, probe, send, data):
         expect_failure(lambda: local("status"), "")
     for name, value in [("../bad", b"text"), ("index.html", None), ("finevent/index.html", b"wrong")]:
         bad = package(None, {name: value})
-        expect_failure(lambda: local("publish initial " + "3" * 40 + "-" + site.sha(bad), bad), "invalid archive")
+        expect_failure(lambda: local(f"publish initial {commit}-{site.sha(bad)}", bad), "invalid archive")
     assert not (root / "bad").exists()
     check_dispatch(send, data, first)
     compare_package(data, probe)
     check_routes(probe)
-    assert send("status")["previous"] == "initial"
+    status = control(send, commit, "status")
+    assert status == {"current": first, "verified": first, "previous": "initial", "pending": None}
     expect_failure(lambda: send(f"publish initial {first}", data), "stale baseline")
     outage = root / "finevent-down"
     home = root / "releases" / first / "home-down"
@@ -361,7 +415,7 @@ def exercise(root, probe, send, data):
     home.touch()
     probe.request("/", 500)
     probe.request("/finevent/", 503)
-    result = send(f"rollback {first}")
+    result = control(send, commit, "rollback", first)
     assert result["current"] == "initial" and result["warnings"] == ["sibling-existing /finevent/"]
     assert send("status") == {"current": "initial", "verified": "initial", "previous": None, "pending": None}
     assert probe.request("/")[0] == b"Welcome to nginx!"
@@ -374,12 +428,12 @@ def exercise(root, probe, send, data):
     old_asset = next((root / "current/_astro").glob("*.js"))
     old_bytes = old_asset.read_bytes()
     collision = package(data, {"_astro/" + old_asset.name: b"changed"})
-    expect_failure(lambda: local(f"publish {first} " + "3" * 40 + "-" + site.sha(collision), collision), "asset collision")
+    expect_failure(lambda: local(f"publish {first} {commit}-{site.sha(collision)}", collision), "asset collision")
     # Second release adds an asset and changes the homepage.
     changes = {"index.html": (root / "current/index.html").read_bytes() + b"<!-- second -->",
                "_astro/extra.abcdefgh.css": b"body {}"}
     second_data = package(data, changes)
-    second = "2" * 40 + "-" + site.sha(second_data)
+    second = f"{change_last_digit(commit)}-{site.sha(second_data)}"
     assert send(f"publish {first} {second}", second_data)["previous"] == first
     assert probe.request("/")[0].endswith(b"<!-- second -->")
     # Even a newly failing sibling cannot veto restoration of the site.
@@ -393,14 +447,14 @@ def exercise(root, probe, send, data):
     expect_failure(lambda: local(f"rollback {second}"), "stale baseline")
     print("PASS second deployment, identical-path conflict, manual rollback and old assets", flush=True)
     regression = package(data, {"_astro/outage.abcdefgh.css": b"body {}"})
-    reg_id = "5" * 40 + "-" + site.sha(regression)
+    reg_id = f"{commit}-{site.sha(regression)}"
     expect_failure(lambda: send(f"publish {first} {reg_id}", regression), "new sibling failure /finevent/")
     assert send("status") == {"current": first, "verified": first, "previous": None, "pending": None}
     probe.request("/finevent/")
     print("PASS new sibling outage reverts healthy upgrade only, never manual rollback", flush=True)
     # Produce a real HTTP 404 during post-switch verification, then verify recovery.
     broken = package(data, {"articles.json": b'{"articles":[{"status":"published","href":"/zh/articles/missing/"}]}'})
-    bad_id = "4" * 40 + "-" + site.sha(broken)
+    bad_id = f"{commit}-{site.sha(broken)}"
     outage.touch()
     expect_failure(lambda: send(f"publish {first} {bad_id}", broken), "previous release restored")
     assert send("status") == {"current": first, "verified": first, "previous": None, "pending": None}
@@ -414,11 +468,11 @@ def exercise(root, probe, send, data):
         local(f"publish {first} {second}", second_data, Mock(wraps=probe, side_effect=interrupted))
     except KeyboardInterrupt:
         pass
-    state = send("status")
+    state = control(send, commit, "status")
     assert state["pending"] == second and state["current"] == second and state["verified"] == first
     expect_failure(lambda: local(f"publish {first} {second}", second_data), "pending operation")
     expect_failure(lambda: local("recover initial"), "unexpected pending")
-    restored = send(f"recover {second}")
+    restored = control(send, commit, "recover", second)
     assert restored["current"] == first and restored["pending"] is None
     assert restored["warnings"] == ["sibling-existing /finevent/"]
     probe(root / "current")
@@ -463,6 +517,7 @@ def main():
     args = parser.parse_args()
     if not __debug__ or os.getuid() == 0:
         sys.exit("Run as a normal Linux user with Python assertions enabled")
+    commit = checkout_commit()
     os.umask(0o022)
     archive = HERE.parent / ".cache/release" / release.ARCHIVE
     data = archive.read_bytes()
@@ -474,7 +529,8 @@ def main():
         site.initial(root, b"Welcome to nginx!")
         with nginx(folder, root, Path(args.nginx).resolve(), Path(args.mime).resolve()) as probe:
             with ssh(folder, root, probe) as send:
-                exercise(root, probe, send, data)
+                exercise(root, probe, send, data, commit)
+    print(f"PASS manual status, publish, rollback and recover with Git SHA-256 HEAD {commit}", flush=True)
 
 
 if __name__ == "__main__":

@@ -20,7 +20,9 @@ ROOT = Path("/srv/portfolio")
 WWW = "www.liranius.com"
 APEX = "liranius.com"
 SIBLINGS = ("/finevent/", "/minesweeper/", "/bubble-star-game/")
-IDENTITY = r"[0-9a-f]{40}-[0-9a-f]{64}"
+# This controller is installed as a standalone file. Keep the wire format in sync with release.py.
+SHA256 = r"[0-9a-f]{64}"
+IDENTITY = rf"{SHA256}-{SHA256}"
 VERSION = rf"(?:initial|{IDENTITY})"
 MAX_PACKAGE = 64 * 1024 * 1024
 MAX_CONTENT = 256 * 1024 * 1024
