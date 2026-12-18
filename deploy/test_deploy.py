@@ -96,6 +96,7 @@ def nginx(folder, root, binary, mime):
     (folder / "default/index.nginx-debian.html").write_bytes(b"Welcome to nginx!")
     shutil.copyfile(HERE / "portfolio-canonical.conf", folder / "canonical.conf")
     config = folder / "nginx.conf"
+    error_log = folder / "https-error.log"
     config.write_text(f"""worker_processes 1;
 pid {folder}/nginx.pid;
 error_log stderr crit;
@@ -118,6 +119,7 @@ http {{
     }}
     server {{
         listen 127.0.0.1:{number} ssl;
+        error_log {error_log} error;
         include {folder}/canonical.conf;
         server_name www.liranius.com liranius.com;
         ssl_certificate {ca};
@@ -163,7 +165,7 @@ http {{
         for path in ("/finevent/", "/minesweeper/", "/bubble-star-game/", "/enough/", "/other/"):
             http_redirect(site.APEX, path, 301)
         print("PASS direct HTTP 308 for portfolio only, retained shared HTTP behavior", flush=True)
-        yield site.Smoke(number, str(ca), 0)
+        yield site.Smoke(number, str(ca), 0), error_log
 
 
 def check_policy(conf, base, snippet, inventory):
@@ -361,6 +363,17 @@ def package(source, changes):
     return output.getvalue()
 
 
+def check_initial_404(probe, error_log):
+    # Only inspect these requests. Other scenarios deliberately inject failures.
+    with error_log.open("rb") as log:
+        log.seek(0, os.SEEK_END)
+        for path in ("/zh/practice/", "/en/search.json", "/robots.txt", "/sitemap.xml", "/articles.json"):
+            probe.request(path, 404)
+        errors = log.read()
+    assert not errors, f"unexpected Nginx errors serving initial 404s: {errors!r}"
+    print("PASS initial HTML, JSON and crawler requests return 404 without Nginx errors", flush=True)
+
+
 def check_routes(probe):
     request = probe.request
     for route in ["/", "/zh", "/en/", "/articles/", "/articles.json", "/en/articles/verify-checks/",
@@ -487,6 +500,7 @@ def compare_package(data, probe):
             assert probe.request(query, 308, site.APEX)[1]["Location"] == "https://" + site.WWW + query
             if name == "404.html":
                 body, headers = probe.request("/en/unknown/", 404)
+                assert probe.request("/404.html", 404)[0] != body, "custom error page must remain internal"
             else:
                 body, headers = probe.request(path)
                 policy = "max-age=31536000" if path.startswith("/_astro/") else "no-cache"
@@ -500,12 +514,13 @@ def compare_package(data, probe):
     print(f"PASS {count} payloads compared via HTTPS and {count} exact 308 locations", flush=True)
 
 
-def exercise(root, probe, send, data, commit):
+def exercise(root, probe, send, data, commit, error_log):
     def local(cmd, payload=b"", smoke=probe):
         return site.execute(root, cmd, io.BytesIO(payload), smoke)
 
     first = f"{commit}-{site.sha(data)}"
     assert control(send, commit, "status")["current"] == "initial"
+    check_initial_404(probe, error_log)
     check_invalid_versions(local, commit, site.sha(data))
     check_routes(probe)
     expect_failure(lambda: send("status", pinned="untrusted"), "connection interrupted")
@@ -538,6 +553,7 @@ def exercise(root, probe, send, data, commit):
     assert result["current"] == "initial" and result["warnings"] == ["sibling-existing /finevent/"]
     assert send("status") == {"current": "initial", "verified": "initial", "previous": None, "pending": None}
     assert probe.request("/")[0] == b"Welcome to nginx!"
+    check_initial_404(probe, error_log)
     assert not home.parent.exists()
     result = send(f"publish initial {first}", data)
     assert result["verified"] == first and result["warnings"] == ["sibling-existing /finevent/"]
@@ -976,9 +992,9 @@ def main():
         root = folder / "store"
         root.mkdir()
         site.initial(root, b"Welcome to nginx!")
-        with nginx(folder, root, Path(args.nginx).resolve(), Path(args.mime).resolve()) as probe:
+        with nginx(folder, root, Path(args.nginx).resolve(), Path(args.mime).resolve()) as (probe, error_log):
             with ssh(folder, root, probe) as send:
-                exercise(root, probe, send, data, commit)
+                exercise(root, probe, send, data, commit, error_log)
                 check_retention(root, probe, send, commit)
                 check_interrupted_changes(root, probe, send, commit)
                 check_damaged_files(root, probe, send, data, commit)
