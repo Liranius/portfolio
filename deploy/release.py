@@ -12,7 +12,9 @@ import tempfile
 import zipfile
 
 ARCHIVE = "portfolio.tar.gz"
-VERSION = r"(?:initial|[a-f0-9]{40}-[a-f0-9]{64})"
+# The Git object ID and the package checksum are independent SHA-256 values.
+SHA256 = r"[0-9a-f]{64}"
+VERSION = rf"(?:initial|{SHA256}-{SHA256})"
 SIBLING = r"/(?:finevent|minesweeper|bubble-star-game)/"
 LIMIT = 64 * 1024 * 1024
 
@@ -105,8 +107,8 @@ def send(command, payload, host, port, known_hosts, private_key, user="portfolio
 def release(env):
     repo, commit = env["GITHUB_REPOSITORY"], env["GITHUB_SHA"]
     check(repo == "Liranius/portfolio" and env["GITHUB_REF"] == "refs/heads/main"
-          and env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and re.fullmatch("[0-9a-f]{40}", commit),
-          "manual dispatch on main required")
+          and env["GITHUB_EVENT_NAME"] == "workflow_dispatch", "manual dispatch on main required")
+    check(re.fullmatch(SHA256, commit), "invalid commit: expected a full Git SHA-256 ID")
     op, run_id, baseline = env["OPERATION"], env["CI_RUN"], env["EXPECTED"]
     check(op in ("status", "publish", "rollback", "recover"), "unknown operation")
     check((op == "status" and not baseline) or (op != "status" and re.fullmatch(VERSION, baseline)),
