@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="241" class="suite-map" role="img" aria-labelledby="map-en" viewBox="0 0 620 241" fill="none">
+      <title id="map-en">The main suite has 15 files. Verify type checking, lint rules and forbidOnly separately for the single file in the Varlet suite.</title>
+      <g stroke="#405564" opacity=".48" stroke-width="1.3">
+        <path d="M72 120H95Q105 120 105 110V63Q105 53 115 53H136M105 120V172Q105 182 115 182H136"/>
+        <path d="M305 182H339Q349 182 349 172V74Q349 64 359 64H390M349 126H390M349 182V188Q349 198 359 198H390" stroke-dasharray="5 4"/>
+      </g>
+      <g stroke="#405564" fill="#f8fafb" stroke-width="1.4"><circle cx="105" cy="120" r="4"/><circle cx="350" cy="126" r="4"/>
+      <rect x="16" y="94" width="56" height="52" rx="9"/><rect x="136" y="15" width="169" height="76" rx="9"/>
+      <rect x="136" y="144" width="169" height="76" rx="9" stroke="#006c58" fill="#def2ef"/></g>
+      <g font-size="17" text-anchor="middle" fill="#13212d">
+        <text x="44" y="126" font-family="var(--mono)">CI</text>
+        <text x="220" y="47">Main suite</text><text x="220" y="71" font-size="15" fill="#405564">15 files</text>
+        <text x="220" y="175" fill="#006c58">Varlet suite</text><text x="220" y="199" font-size="15" fill="#006c58">1 file</text>
+        <text x="491" y="22" font-size="15" fill="#405564">Verify each scope</text>
+        <rect x="390" y="42" width="201" height="46" rx="8" stroke="#527c77" fill="#f8fafb"/><text x="490" y="71" font-family="var(--mono)" font-size="16">TypeScript</text><rect x="390" y="108" width="201" height="46" rx="8" stroke="#527c77" fill="#f8fafb"/><text x="490" y="137" font-family="var(--mono)" font-size="16">ESLint · Playwright</text><rect x="390" y="174" width="201" height="46" rx="8" stroke="#527c77" fill="#f8fafb"/><text x="490" y="203" font-family="var(--mono)" font-size="16">forbidOnly</text>
+      </g></svg>

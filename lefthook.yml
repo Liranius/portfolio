@@ -4,6 +4,8 @@ pre-commit:
   exclude:
     - ".agents/skills/bm-*/**"
   jobs:
+    - name: private-docs
+      run: node scripts/check-private-docs.mjs
     - name: oxlint
       glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"
       run: pnpm exec oxlint --type-aware --fix --no-error-on-unmatched-pattern -- "{staged_files}"
@@ -12,6 +14,14 @@ pre-commit:
       glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"
       run: pnpm exec eslint --fix -- "{staged_files}"
       stage_fixed: true
+    # 部分暂存时，Lefthook 2.2.4 恢复补丁会受格式化增行影响。
+    # TODO: 升级后用前置脚本增行及文末未暂存的例子复验，再考虑自动修复。
+    - name: eslint-astro
+      glob: "src/**/*.astro"
+      run: pnpm exec eslint -- "{staged_files}"
+    - name: format-astro-mdx
+      glob: "src/**/*.{astro,mdx}"
+      run: pnpm exec oxfmt --check -- "{staged_files}"
     - name: stylelint
       glob: "src/**/*.css"
       run: pnpm exec stylelint --fix -- "{staged_files}"

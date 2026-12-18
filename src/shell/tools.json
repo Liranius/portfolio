@@ -1,0 +1,207 @@
+[
+  {
+    "id": "plumbline",
+    "name": {
+      "zh": "Plumbline",
+      "en": "Plumbline"
+    },
+    "tag": {
+      "zh": "筹备中",
+      "en": "Planned"
+    },
+    "description": {
+      "zh": "让开发者和 AI 共享一套可验证的工程规范。",
+      "en": "Shared engineering standards that developers and AI can verify."
+    },
+    "note": {
+      "zh": "先从已有项目入手。检查遗漏了哪套测试，解释漏检原因，再用相同的故障验证修复。下面是财事接入工程规范时的历史实验，Plumbline 计划把这套方法整理成可复用的工具。",
+      "en": "Start with an existing project. Identify a missing test suite, explain the gap and repeat the same fault after the fix. The Finevent trial below predates Plumbline and illustrates the workflow planned for the toolkit."
+    },
+    "modules": [
+      {
+        "id": "inspector",
+        "name": {
+          "zh": "工程诊断与接入",
+          "en": "Project diagnostics"
+        },
+        "desc": {
+          "zh": "找出没有被检查覆盖的文件和任务。",
+          "en": "Find the files and tasks that checks miss."
+        }
+      },
+      {
+        "id": "knowledge",
+        "name": {
+          "zh": "项目知识管理",
+          "en": "Project knowledge"
+        },
+        "desc": {
+          "zh": "让后续开发者和 AI 找得到决策的来历。",
+          "en": "Trace a change back to the decision behind it."
+        },
+        "links": [
+          [
+            "本站的项目知识约定",
+            "This site’s knowledge guide",
+            "portfolio/blob/main/docs/project-knowledge.md"
+          ],
+          ["复核脚本", "Review script", "portfolio/blob/main/scripts/knowledge-review.mjs"]
+        ]
+      },
+      {
+        "id": "standards",
+        "name": {
+          "zh": "全栈工程规范",
+          "en": "Full-stack standards"
+        },
+        "desc": {
+          "zh": "把开发约定变成可复验的交付条件。",
+          "en": "Turn team agreements into repeatable checks."
+        },
+        "links": [
+          [
+            "预约验收样例",
+            "Booking acceptance example",
+            "nest-baseline/blob/main/docs/booking-acceptance.md"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "baselines",
+    "name": {
+      "zh": "工程基线",
+      "en": "Project baselines"
+    },
+    "tag": {
+      "zh": "模板",
+      "en": "Templates"
+    },
+    "description": {
+      "zh": "三套项目模板，预先配好代码检查、测试和持续集成。",
+      "en": "Three starter projects with code checks, tests and CI already configured."
+    },
+    "note": {
+      "zh": "对照三个独立工程，看清单应用的检查命令、前后端协作的任务边界和有状态服务的恢复验收。根据自己的部署单元选一个开始。",
+      "en": "Use these independent examples to compare checks for one app, task boundaries across a full stack and recovery tests for a stateful service."
+    },
+    "links": [
+      ["Vue 单应用", "Vue app", "vue-baseline"],
+      ["Vue + Nest", "Vue + Nest", "vue-nest-baseline"],
+      ["Nest 预约验收", "Nest booking checks", "nest-baseline/blob/main/docs/booking-acceptance.md"]
+    ]
+  },
+  {
+    "id": "migration-lab",
+    "name": {
+      "zh": "迁移验收实验",
+      "en": "Migration checks"
+    },
+    "tag": {
+      "zh": "实验",
+      "en": "Experiment"
+    },
+    "description": {
+      "zh": "给重构前后的行为差异设计对照实验。",
+      "en": "Test whether a refactor preserves behavior."
+    },
+    "note": {
+      "zh": "先固定 12 条验收条件，再放入 10 处已知错误。九处用行为差异识别，一处需要类型检查。这个实验用来判断验收手段能否捕捉已知回归。",
+      "en": "Start with 12 criteria and seed ten known faults. Nine are visible in behavior and one requires type checking. The experiment probes which regressions the checks can detect."
+    }
+  },
+  {
+    "id": "output",
+    "name": {
+      "zh": "Tool Output",
+      "en": "Tool Output"
+    },
+    "tag": {
+      "zh": "Skill",
+      "en": "Skill"
+    },
+    "description": {
+      "zh": "长日志只读关键片段，保留原始输出。",
+      "en": "Read the relevant lines without losing the full log."
+    },
+    "note": {
+      "zh": "把一次失败的完整命令输出保存下来。先看退出状态和第一处错误，再按行取上下文。需要时回到完整记录，避免末尾的汇总覆盖最初的失败原因。",
+      "en": "Keep the original output of a failed command. Read the exit status and first error, then expand by line range. The full log stays available when the summary hides the initial cause."
+    }
+  },
+  {
+    "id": "failure-tests",
+    "name": {
+      "zh": "失败路径复验",
+      "en": "Failure-path checks"
+    },
+    "tag": {
+      "zh": "脚本",
+      "en": "Script"
+    },
+    "description": {
+      "zh": "在扫雷项目里故意写错一处，验证检查能否准确报错。",
+      "en": "Introduce a known fault in Minesweeper and verify that the right check catches it."
+    },
+    "note": {
+      "zh": "先写下预期会失败的步骤和原因，再执行负例。只有指定的检查在预期位置失败，才算复验成功。公开脚本可用于查看这类用例的组织方式。",
+      "en": "Specify which step should fail and why. A failure counts only when the intended check detects it at the expected point. The public script shows how to organize these cases."
+    },
+    "links": [
+      ["扫雷复验脚本", "Minesweeper checks", "mine-sweeper/blob/master/scripts/verify-failures.mjs"]
+    ]
+  },
+  {
+    "id": "deployment",
+    "name": {
+      "zh": "部署与维护",
+      "en": "Deployment & maintenance"
+    },
+    "tag": {
+      "zh": "Skill",
+      "en": "Skill"
+    },
+    "description": {
+      "zh": "接手线上服务时，核对运行版本、可用性和回滚方案。",
+      "en": "Review a live service’s deployed version, availability and rollback plan."
+    },
+    "note": {
+      "zh": "上线前先确认版本和恢复目标，发布后用真实访问路径验证服务，失败时按已记录的版本回退。下方是气泡星星 Web 版的部署约定。",
+      "en": "Identify the release and recovery target first. Verify the deployed service through its user-facing route. If it fails, return to the recorded version. See the Bubble Star web deployment guide."
+    },
+    "links": [
+      [
+        "Web 部署规范",
+        "Web deployment guide",
+        "bubble-star-game/blob/main/docs/debian-github-actions-deployment-standard.md"
+      ]
+    ]
+  },
+  {
+    "id": "parity",
+    "name": {
+      "zh": "跨端界面验收",
+      "en": "Cross-platform UI checks"
+    },
+    "tag": {
+      "zh": "规范",
+      "en": "Guide"
+    },
+    "description": {
+      "zh": "对照气泡星星两端的截图，逐项检查控件位置和大小。",
+      "en": "Check the position and size of UI elements in Bubble Star on the web and in WeChat."
+    },
+    "note": {
+      "zh": "把两端放到相同的局面下，对齐视口和安全区，逐项检查分数、道具和弹窗等关键状态。差异记录要能回到具体界面并重复验证。",
+      "en": "Reproduce the same game state on both platforms. Align the viewport and safe areas, then check scores, power-ups and dialogs. Each recorded discrepancy should be reproducible."
+    },
+    "links": [
+      [
+        "跨端验收清单",
+        "UI acceptance checklist",
+        "bubble-star-game/blob/main/docs/wechat-minigame-ui-parity-acceptance.md"
+      ]
+    ]
+  }
+]

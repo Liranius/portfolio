@@ -1,0 +1,21 @@
+---
+import SiteLayout from "./SiteLayout.astro";
+import "../articles/reading.css";
+import type { Locale } from "../shell/routes";
+
+interface Props {
+  lang: Locale;
+  title: string;
+  description?: string;
+  isArticle?: boolean;
+}
+const { lang, title, description, isArticle } = Astro.props;
+const summary =
+  lang === "zh"
+    ? "Liranius 的工程实践、技术文章和项目复盘。"
+    : "Engineering projects, technical articles and field notes by Liranius.";
+---
+
+<SiteLayout {lang} {title} description={description ?? summary} section="practice" {isArticle}>
+  <slot />
+</SiteLayout>

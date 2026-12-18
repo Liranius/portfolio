@@ -1,0 +1,42 @@
+---
+import { glyph } from "../practice/glyph";
+import { icon } from "../articles/symbols";
+interface Props {
+  id: string;
+  title: string;
+  tag: string;
+  description: string;
+  href: string;
+  tool?: boolean;
+  drawer?: boolean;
+  note?: string;
+  illustration?: string;
+}
+const { id, title, tag, description, href, tool, drawer, note } = Astro.props;
+---
+
+<article id={id} data-id={id} tabindex="-1">
+  <h4>
+    <a
+      href={href}
+      class="entry"
+      data-drawer={drawer ? id : undefined}
+      aria-haspopup={drawer ? "dialog" : undefined}
+    >
+      <span class="entry-art">
+        <Fragment set:html={glyph(Astro.props.illustration ?? id, tool)} />
+      </span>
+      <span class="entry-copy">
+        <span class="entry-label">{tag}</span>
+        <span class="entry-title">{title}</span>
+        <span class="entry-desc">{description}</span>
+      </span>
+      <Fragment set:html={icon("arrow", "entry-arrow")} />
+    </a>
+  </h4>
+  {drawer && (
+    <noscript>
+      <p id={`tool/${id}`}>{note}</p>
+    </noscript>
+  )}
+</article>

@@ -1,0 +1,101 @@
+---
+import { icon } from "../articles/symbols";
+import { orbitDiagram } from "../practice/orbit";
+import zh from "../practice/steps/zh.json";
+import enSteps from "../practice/steps/en.json";
+import "../practice/case.css";
+interface Props {
+  en: boolean;
+}
+const { en } = Astro.props;
+const steps = en ? enSteps : zh;
+const labels = ["code", "bulb", "book"] as const;
+---
+
+<section id="hero" class="practice" aria-labelledby="hero-title">
+  <div id="intro">
+    <div class="eyebrow">
+      <span class="signal"></span>
+      {en ? "Engineering case study" : "工程实践案例"}
+    </div>
+    <h1 id="hero-title">{en ? "Remembering Why" : "让项目记住「为什么」"}</h1>
+    <div class="step-copy" id="step-copy" aria-live="polite" aria-atomic="true">
+      <b>01 / {steps[0].name}</b>
+      {steps.map((step, i) => (
+        <p aria-hidden={i !== 0}>{step.body}</p>
+      ))}
+    </div>
+    <button class="primary" id="advance" aria-controls="step-copy practice-notes" disabled>
+      <span>{steps[0].action}</span>
+      <Fragment set:html={icon("arrow")} />
+    </button>
+  </div>
+  <div id="visual">
+    <div class="cycle still">
+      <Fragment set:html={orbitDiagram()} />
+      {labels.map((name, i) => (
+        <button
+          disabled
+          class="phase"
+          data-i={i}
+          aria-pressed={i === 0}
+          aria-controls="step-copy practice-notes"
+        >
+          <Fragment set:html={icon(name)} />
+          {steps[i].name}
+        </button>
+      ))}
+      <button disabled id="motion" aria-label={en ? "Play animation" : "播放循环动画"}>
+        <Fragment set:html={icon("play")} />
+      </button>
+    </div>
+  </div>
+</section>
+<section id="practice-notes" aria-labelledby="case-question">
+  {steps.map((step, i) => (
+    <div
+      hidden={i > 0}
+      class="case-picker"
+      data-step={i}
+      data-name={step.name}
+      data-action={step.action}
+      data-note={step.note}
+    >
+      <h2 id={i === 0 ? "case-question" : undefined}>{step.question}</h2>
+      <div id={i === 0 ? "case-options" : undefined} role="group" aria-label={step.question}>
+        {step.options.map((o, j) => (
+          <button
+            data-title={o.title}
+            data-detail={o.detail}
+            aria-pressed={j === 0}
+            aria-controls="case-answer"
+            disabled
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  ))}
+  <div id="case-answer" aria-live="polite" aria-atomic="true">
+    <strong>{steps[0].options[0].title}</strong>
+    <p>{steps[0].options[0].detail}</p>
+  </div>
+  <p id="case-note">{steps[0].note}</p>
+</section>
+<noscript>
+  {steps.map((s) => (
+    <details>
+      <summary>
+        {s.name} · {s.question}
+      </summary>
+      <p>{s.body}</p>
+      {s.options.map((o) => (
+        <p>
+          <b>{o.title}</b> {o.detail}
+        </p>
+      ))}
+      <p>{s.note}</p>
+    </details>
+  ))}
+</noscript>

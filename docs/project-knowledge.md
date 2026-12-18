@@ -1,6 +1,14 @@
 # 项目知识
 
-本地项目 `portfolio` 绑定 `Liranius/portfolio`。README 维护开发与验收命令，AGENTS.md 维护协作入口，`docs/knowledge/` 保存已核实的决定、背景与精确来源。知识随 Git 一起审查。公开仓库不得收录凭据、私有项目细节或未经审查的会话内容。
+本地项目 `portfolio` 绑定 `Liranius/portfolio`。README 维护开发与验收命令，AGENTS.md 维护协作入口。Git 只收录经过公开性审查的知识、背景和可公开核对的来源。公开仓库不得收录凭据、私有项目细节或会话原文。
+
+## 本地与公开范围
+
+交互原型、设计归档和引用原型的独立实验只在本机保存。公开决策引用站点源码和回归测试。提交检查会拦截强制加入索引的归档文件。
+
+- 项目交接放在 `docs/handoffs/`。Basic Memory 的历史和新会话快照分别保留在 `docs/knowledge/codex/checkpoints/` 与 `docs/knowledge/codex/portfolio/`。新增私有笔记放在 `docs/knowledge/codex/private/`。这些目录仅在本机保留，克隆仓库不会恢复其中的材料。
+- 已有依赖私有来源的笔记保留原路径，由根目录 `.gitignore` 单独排除。确有公开价值时，另写可独立核实的摘要，移除会话标识、机器信息和指向本地材料的引用，再按普通决策审查。
+- 提交前和测试时检查 Git 索引，防止强制添加本地材料。误暂存时先检查 `git diff --cached --name-only`，用 `git restore --staged -- <文件>` 取消对应文件的暂存，保留本地原件。
 
 ## 初始化与加载
 

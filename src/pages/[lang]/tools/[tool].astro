@@ -1,0 +1,51 @@
+---
+import SiteLayout from "../../../components/SiteLayout.astro";
+import FolioBar from "../../../components/FolioBar.astro";
+import tools from "../../../shell/tools.json";
+import { locales } from "../../../shell/routes";
+import { readings } from "../../../site/readings";
+import { library } from "../../../site/library";
+import { kit } from "../../../practice/kit";
+import "../../../practice/tools.css";
+export async function getStaticPaths() {
+  const { articles } = await library();
+  return tools
+    .filter((p) => p.modules || p.id === "baselines")
+    .flatMap((tool) =>
+      locales.map((lang) => {
+        const links = readings(articles, lang);
+        return { params: { lang, tool: tool.id }, props: { tool, lang, links } };
+      }),
+    );
+}
+const { tool, lang, links } = Astro.props;
+const page = kit(lang, links);
+---
+
+<SiteLayout {lang} section="practice" title={tool.name[lang]} description={tool.note[lang]}>
+  <div
+    class="engineering wrap"
+    id="publication"
+    data-kit={tool.id}
+    data-links={JSON.stringify(links)}
+  >
+    <FolioBar {lang} />
+    <div
+      class="kit-page"
+      set:html={tool.id === "plumbline" ? page.plumbline() : page.baselines()}
+    />
+    <p class="sr" role="status"></p>
+  </div>
+  <script>
+    import { kit } from "../../../practice/kit";
+    document.addEventListener("astro:page-load", () => {
+      const root = document.querySelector<HTMLElement>("[data-kit]");
+      if (!root) return;
+      const lang = document.documentElement.lang === "en" ? "en" : "zh";
+      kit(lang, JSON.parse(root.dataset.links!), location.hash.slice(1)).bind(
+        root,
+        root.dataset.kit === "plumbline",
+      );
+    });
+  </script>
+</SiteLayout>

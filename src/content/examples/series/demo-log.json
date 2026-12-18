@@ -1,0 +1,20 @@
+{
+  "title": {
+    "zh": "植物观察",
+    "en": "Field notebook"
+  },
+  "order": "recent",
+  "entries": [
+    {
+      "id": "demo-spring",
+      "date": "2025-03"
+    },
+    {
+      "id": "demo-undated"
+    },
+    {
+      "id": "demo-autumn",
+      "date": "2025-10"
+    }
+  ]
+}

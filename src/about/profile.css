@@ -1,0 +1,600 @@
+:where(.profile) {
+  .up {
+    transform: rotate(-90deg);
+  }
+
+  .biography {
+    --body: color-mix(in srgb, var(--soft) 65%, var(--ink));
+  }
+
+  .bio-part {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    column-gap: clamp(38px, 7vw, 110px);
+    padding-block: clamp(48px, 5vw, 76px);
+    font-size: clamp(16px, 1.2vw, 17px);
+    color: var(--body);
+    line-height: 1.92;
+    text-wrap: pretty;
+  }
+
+  .bio-part + .bio-part {
+    border-top: 1px solid var(--line);
+  }
+
+  .bio-part:lang(en) {
+    line-height: 1.75;
+  }
+
+  .bio-part h2 {
+    font-weight: 630;
+    color: var(--ink);
+    font-size: clamp(23px, 2.1vw, 31px);
+    line-height: 1.34;
+    letter-spacing: -0.025em;
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
+    margin-bottom: 24px;
+    text-wrap: balance;
+    scroll-margin-top: 24px;
+  }
+
+  .bio-part h2:focus {
+    outline: none;
+  }
+
+  .bio-part :where(h2) span {
+    color: var(--accent);
+    font: 500 0.58em/1 var(--mono);
+    letter-spacing: 0.01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .bio-part h2 span::after {
+    content: "";
+    width: 24px;
+    height: 1px;
+    background: currentcolor;
+    opacity: 0.7;
+  }
+
+  .bio-opening {
+    align-self: end;
+  }
+
+  .bio-prose {
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .bio-prose p {
+    margin-top: 0.8em;
+  }
+
+  .bio-prose strong {
+    font-size: 1.12em;
+    font-weight: 620;
+    color: var(--ink);
+  }
+
+  .bio-part > :not(.bio-opening, .bio-prose) {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    min-width: 0;
+    color: var(--soft);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .bio-part .action {
+    white-space: normal;
+    text-align: left;
+    line-height: 1.45;
+  }
+
+  :where(.bio-part) .action .symbol {
+    width: 16px;
+    height: 16px;
+  }
+
+  .bio-drive {
+    scroll-margin-top: 32px;
+    position: relative;
+  }
+
+  .bio-drive:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 6px;
+    border-radius: 6px;
+  }
+
+  .road-screen,
+  .bio-encore {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: #101319;
+  }
+
+  .bio-part canvas {
+    display: block;
+    width: 100%;
+    cursor: pointer;
+  }
+
+  .road-screen {
+    aspect-ratio: 4 / 3;
+    border-radius: 5% / 6%;
+    box-shadow:
+      inset 0 0 0 1px #9ba29c50,
+      inset 0 2px 3px #ede9d655,
+      inset 0 -4px 5px #0009;
+    background: linear-gradient(151deg, #525755, #2f3334 32%, #1b1e20 66%, #383a3b);
+  }
+
+  .road-screen canvas {
+    position: absolute;
+    width: 95%;
+    inset: 2.5%;
+    border-radius: 9% / 11%;
+    touch-action: manipulation;
+    box-shadow:
+      0 -2px 3px #0009,
+      0 2px 2px #bab4a536;
+  }
+
+  .road-screen::after,
+  .bio-encore::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .road-screen::after {
+    inset: 2.5%;
+    border-radius: 9% / 11%;
+    background:
+      radial-gradient(ellipse 76% 49% at 28% -9%, #ffffff4a, transparent 73%),
+      radial-gradient(ellipse at center, transparent 47%, #02061122 72%, #02061197 98%);
+    box-shadow:
+      inset 0 0 2px 2px #000d,
+      inset 0 0 14px #000c;
+  }
+
+  .bio-encore {
+    width: 100%;
+    display: block;
+    border-radius: 8px;
+  }
+
+  .bio-encore canvas {
+    image-rendering: pixelated;
+  }
+
+  .bio-encore::after {
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px #cedcf424;
+    background: repeating-linear-gradient(transparent 0 2px, #00000012 2px 3px);
+  }
+
+  .drive-pad {
+    display: flex;
+    align-items: center;
+    margin-top: 12px;
+    gap: 9px;
+  }
+
+  .drive-pad button {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    display: grid;
+    place-items: center;
+    color: var(--ink);
+    background: var(--panel);
+    font-size: 14px;
+    touch-action: manipulation;
+  }
+
+  .drive-pad .drive-start {
+    padding: 4px 16px;
+    margin-right: auto;
+    color: var(--button);
+    background: var(--accent);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .drive-pad .symbol {
+    width: 17px;
+    height: 17px;
+  }
+
+  .drive-pad button:where(:hover, :active) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .drive-pad .drive-start:is(:hover, :active) {
+    background: var(--hit);
+    color: var(--button);
+  }
+
+  .drive-pad :disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  #drive-tips {
+    font-size: 13px;
+    margin-top: 10px;
+    color: var(--quiet);
+  }
+
+  .bio-heading {
+    font-size: 16px;
+    font-weight: 630;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bio-heading .symbol {
+    color: var(--accent);
+  }
+
+  .bio-picker {
+    display: flex;
+    width: fit-content;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 3px;
+    max-width: 100%;
+  }
+
+  .bio-picker button {
+    padding: 4px 14px;
+    min-height: 36px;
+    font-size: 14px;
+    line-height: 1.3;
+    border-radius: 4px;
+  }
+
+  .bio-picker button[aria-pressed="true"] {
+    font-weight: 600;
+    background: var(--selected);
+    color: var(--accent);
+  }
+
+  .bio-lab,
+  .bio-workflow {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(127deg, var(--surface), transparent);
+    padding: clamp(20px, 2.2vw, 32px);
+    border-radius: 10px;
+    border: 1px solid var(--line);
+  }
+
+  .bill-lines,
+  .bill-result,
+  .bio-workflow dl {
+    width: 100%;
+    margin: 0;
+  }
+
+  .bill-lines > div,
+  .bill-result,
+  .bio-workflow :where(dl) div {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding-block: 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  .bill-lines > div {
+    justify-content: space-between;
+  }
+
+  .bill-lines b,
+  .bill-result b {
+    font: 550 18px var(--mono);
+    color: var(--ink);
+  }
+
+  .bill-lines:where(.fixed) :where(div) + div {
+    text-decoration: line-through;
+    color: var(--quiet);
+  }
+
+  .bill-result {
+    padding-block: 20px 0;
+  }
+
+  .bill-result b {
+    font-size: clamp(22px, 2vw, 32px);
+    color: var(--ink);
+    order: 3;
+    margin-left: auto;
+  }
+
+  .bill-result small {
+    font-size: 13px;
+    color: light-dark(#a03b24, #ffb19a);
+  }
+
+  .bill-lines.fixed + .bill-result small {
+    color: var(--accent);
+  }
+
+  .bio-workflow dl div {
+    display: grid;
+    grid-template-columns: 5em minmax(0, 1fr);
+  }
+
+  .bio-workflow dt {
+    font: 15px var(--mono);
+    color: var(--quiet);
+  }
+
+  .bio-workflow dd {
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .bio-workflow:has(button:last-child[aria-pressed="true"])
+    dl
+    :is(div:nth-child(2), div:nth-child(3))
+    dd {
+    color: var(--accent);
+  }
+
+  .bill-lines > div:last-child,
+  .bio-workflow dl div:last-child {
+    padding-bottom: 0;
+  }
+
+  .bio-team {
+    background: radial-gradient(ellipse 46% 46%, var(--glow), transparent);
+    text-align: center;
+  }
+
+  .bio-team .bio-picker {
+    margin: 0 auto;
+  }
+
+  .team-graph {
+    position: relative;
+    margin: 22px auto;
+    width: min(100%, 420px);
+    aspect-ratio: 400/216;
+    container-type: inline-size;
+    background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--map) 32%, transparent) 0.7px,
+        transparent 1px
+      )
+      center/16px 16px;
+  }
+
+  .team-graph svg {
+    width: 100%;
+    color: var(--map);
+  }
+
+  .team-graph marker path {
+    stroke: var(--accent);
+    stroke-width: 1.1;
+  }
+
+  .team-paths {
+    marker-end: url("#bio-tip");
+  }
+
+  .reverse .team-paths {
+    marker-start: url("#bio-tip");
+    marker-end: none;
+  }
+
+  .team-graph :is(span, strong) {
+    position: absolute;
+    left: 50%;
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    width: 28%;
+    height: 16%;
+    font: 500 min(4.25cqw, 15px)/1.1 var(--sans);
+    border-radius: 5px;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+
+  .team-graph span {
+    top: 91%;
+  }
+
+  .team-graph span:first-of-type {
+    top: 8%;
+  }
+
+  .team-graph span:nth-of-type(2) {
+    left: 14.25%;
+  }
+
+  .team-graph span:last-of-type {
+    left: 85.75%;
+  }
+
+  .team-graph strong {
+    top: 49%;
+    background: var(--selected);
+    color: var(--accent);
+    width: 34%;
+    height: 20%;
+    border-color: var(--map);
+    font-weight: 600;
+  }
+
+  .bio-team p {
+    text-wrap: balance;
+    min-height: 3.3em;
+  }
+
+  .bio-encore .action {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    min-height: 34px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    color: #adffe7;
+    background: #081731cf;
+    font-size: 13px;
+  }
+
+  .bio-projects {
+    display: flex;
+    gap: 22px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 6px;
+  }
+
+  .bio-projects .action {
+    gap: 6px;
+  }
+
+  @media (width <= 1020px) and (width >= 681px) {
+    .bio-part {
+      column-gap: 4vw;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    }
+
+    .bio-heading {
+      width: 100%;
+    }
+  }
+
+  @media (width <= 850px) {
+    .bio-part {
+      display: block;
+      max-width: 620px;
+      margin-inline: auto;
+      padding-block: 40px;
+    }
+
+    .bio-part h2 {
+      margin-bottom: 17px;
+    }
+
+    .bio-part > :not(.bio-opening, .bio-prose) {
+      margin-top: 24px;
+    }
+
+    #bio-start .bio-drive {
+      margin-block: 18px 24px;
+    }
+  }
+
+  @media (width <= 680px) {
+    .bio-part {
+      padding-block: 34px;
+      line-height: 1.85;
+    }
+
+    .bio-part h2 {
+      gap: 12px;
+    }
+
+    .bio-part h2 span {
+      gap: 8px;
+    }
+
+    .bio-part h2 span::after {
+      width: 15px;
+    }
+
+    .bio-lab,
+    .bio-workflow {
+      gap: 14px;
+    }
+
+    .bio-workflow dl div:lang(zh) {
+      grid-template-columns: 3.3em minmax(0, 1fr);
+    }
+
+    .bio-workflow dd {
+      font-size: 14px;
+    }
+
+    .bio-picker button {
+      min-height: 38px;
+    }
+  }
+
+  @media (width <= 400px) {
+    .bio-lab,
+    .bio-workflow {
+      padding: 17px;
+    }
+
+    .bio-picker button {
+      padding-inline: 10px;
+    }
+
+    .bill-result {
+      flex-wrap: wrap;
+      gap: 0 10px;
+    }
+
+    .bill-result small {
+      width: 100%;
+      order: 4;
+    }
+
+    .bio-projects {
+      gap: 0 12px;
+    }
+
+    .drive-pad {
+      gap: 6px;
+    }
+
+    .drive-pad .drive-start {
+      padding-inline: 10px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .team-graph svg,
+    .team-graph marker path {
+      stroke: CanvasText;
+    }
+
+    .road-screen {
+      forced-color-adjust: none;
+    }
+  }
+
+  @media (scripting: none) {
+    .bio-picker,
+    .bio-drive,
+    .bio-encore {
+      display: none;
+    }
+  }
+}

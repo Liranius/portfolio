@@ -1,0 +1,198 @@
+---
+import "../../shell/credits.css";
+import SiteLayout from "../../components/SiteLayout.astro";
+import { localizedPages } from "../../shell/routes";
+import lucide from "../../../licenses/lucide-0.468.0.txt?raw";
+import feather from "../../../licenses/feather.txt?raw";
+
+export function getStaticPaths() {
+  return localizedPages();
+}
+
+const { lang } = Astro.props;
+const en = lang === "en";
+const t = (zh: string, english: string) => (en ? english : zh);
+const title = t("来源与许可", "Sources & credits");
+const description = t(
+  "作品演示用到的数据、历史问答引用的资料，以及图标的版权和许可声明。",
+  "How the demos were made, where the historical material comes from and which licenses cover the icons.",
+);
+const demos = [
+  [
+    t("财事", "FinEvent"),
+    t(
+      "报道、事件和消息来源均为虚构。预设的 AI 解读用来演示怎样沿引用核对事实。",
+      "Stories, events and news outlets are fictional. A preset AI response shows how to check a claim against a report.",
+    ),
+  ],
+  [
+    t("气泡星星", "Bubble Star"),
+    t(
+      "视频用模拟触控和倾斜输入演示连击与重力感应。小游戏码用于打开微信小游戏。",
+      "The video uses simulated taps and tilt inputs to show combos and gravity. The game code opens the game in WeChat.",
+    ),
+  ],
+  [
+    "Smart Cooking",
+    t(
+      "演示跳过了实时生成菜谱的环节。排程算法读取三份预设菜谱，为这份菜单排出了 42 分钟的时间表。",
+      "The demo skips live recipe generation. The scheduling algorithm takes three preset recipes and produces a 42-minute plan for this menu.",
+    ),
+  ],
+  [
+    t("扫雷", "Minesweeper"),
+    t(
+      "海报展示示例战绩。雪山和地雷插画由 OpenAI ImageGen 生成。",
+      "The result poster shows a sample game. The mountain backdrop and mine illustration were made for the game with OpenAI ImageGen.",
+    ),
+  ],
+  [
+    "AnaStock",
+    t(
+      "流程图展示数据整合和回测过程。行情、持仓和资金均为模拟数据，实盘管理页使用虚构的策略名和证券。",
+      "The diagrams explain data processing and backtesting. Quotes, positions and balances are simulated. The live tracking screen uses fictional strategy names and securities.",
+    ),
+  ],
+  [
+    t("订单回归测试", "Order regression test"),
+    t(
+      "“关于我”中的订单金额来自三笔固定测试订单。先人为引入计算错误，再用同一组订单验证修复结果。",
+      "The About page shows three test orders. I introduced a calculation error and used the same orders to check the fix.",
+    ),
+  ],
+];
+---
+
+<SiteLayout lang={lang} section="credits" title={title} description={description}>
+  <article class="wrap credits">
+    <a href={`/${lang}/`}>← {t("作品集", "Work")}</a>
+    <h1>{title}</h1>
+    <nav aria-label={t("本页目录", "On this page")}>
+      <a href="#demos">{t("演示说明", "Demos")}</a>
+      <a href="#history">{t("史料出处", "Historical sources")}</a>
+      <a href="#lucide">{t("图标许可", "Icon licenses")}</a>
+    </nav>
+    <section id="demos">
+      <h2>{t("演示说明", "About the demos")}</h2>
+      <dl>
+        {demos.map(([name, note]) => (
+          <div>
+            <dt>{name}</dt>
+            <dd>{note}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+    <section id="history">
+      <h2>{t("与历史对话 · 史料出处", "History in Dialogue · Sources")}</h2>
+      <p>
+        {t(
+          "画面回放的是已归档的 AI 问答。引用中既有史料摘录，也有根据研究文章和馆藏图版整理的笔记。图中行号对应项目整理稿。",
+          "The screenshots show archived AI answers. Citations include excerpts and notes based on research articles and library holdings. Line numbers refer to the project’s notes.",
+        )}
+      </p>
+      <h3>{t("《沁园春·长沙》的引录与刊载", "Where the poem “Changsha” appeared")}</h3>
+      <ul>
+        <li>
+          <a
+            href="https://news.sina.com.cn/c/2006-08-30/175410874580.shtml"
+            hreflang="zh-CN"
+            lang="zh-CN"
+          >
+            陈安吉《试论研究毛泽东诗词版本的意义》
+          </a>
+          <p>
+            {t(
+              "新浪网，2006 年转载。萧三传记中的早期引录据此文整理。",
+              "Chen Anji’s study of early quotations in Xiao San’s biography, republished by Sina in 2006.",
+            )}
+          </p>
+        </li>
+        <li>
+          <a
+            href="https://cpc.people.com.cn/n1/2023/0519/c443712-32689810.html"
+            hreflang="zh-CN"
+            lang="zh-CN"
+          >
+            汪建新《诗词世界心相印——毛泽东与臧克家》
+          </a>
+          <p>
+            {t(
+              "《党史文苑》2023 年第 5 期。文中列出《诗刊》创刊号刊登的篇目。",
+              "Wang Jianxin lists the poems in the first issue of Poetry Magazine. Published in Dangshi Wenyuan, issue 5, 2023.",
+            )}
+          </p>
+        </li>
+        <li>
+          <a
+            href="https://dcollection.lib.thu.edu.tw/wp-content/uploads/2024/12/06-%E9%A4%A8%E5%88%8A64%E6%9C%9F-109-113%E9%99%B3%E6%9B%A6.pdf"
+            hreflang="zh-TW"
+          >
+            <span lang="zh-CN">陈曦《华文杂志创刊号〈诗刊〉》</span> (PDF)
+          </a>
+          <p>
+            {t(
+              "《东海大学图书馆馆刊》第 64 期，第 109–113 页。可核对 1957 年创刊号的封面与目录。",
+              "Chen Xi reproduces the cover and contents of the 1957 inaugural issue. Tunghai University Library Journal, no. 64, pp. 109–113.",
+            )}
+          </p>
+        </li>
+      </ul>
+      <h3>{t("长沙文化书社的筹备日期", "When did the Changsha bookshop meet?")}</h3>
+      <ul>
+        <li>
+          <a
+            href="https://www.marxists.org/chinese/maozedong/collect/01-009.htm"
+            hreflang="zh-CN"
+            lang="zh-CN"
+          >
+            长沙文化书社《文化书社社务报告（第二期）》
+          </a>
+          <p>
+            {t(
+              "1921 年 4 月，中文马克思主义文库转录。第三节记载的发起日期为 1920 年 8 月 1 日。",
+              "The bookshop’s April 1921 report, transcribed by the Chinese Marxists Internet Archive, gives August 1, 1920 in section three.",
+            )}
+          </p>
+        </li>
+        <li>
+          <span lang="zh-CN">长沙《大公报》，1920 年 8 月 3 日</span>
+          <p>
+            {t(
+              "转引自北京大学国际政治系《中国现代史统计资料选编》，河南人民出版社，1985 年，第 85 页。按刊日推算，“昨日”是 8 月 2 日。仅凭一天的差异，无法确定开过几次会。",
+              "The Changsha newspaper Da Gong Bao reported the meeting on August 3, 1920. Its reference to “yesterday” implies August 2. The discrepancy alone cannot establish how many meetings took place. The report is cited from Selected Statistical Materials on Modern Chinese History (1985), p. 85.",
+            )}
+          </p>
+          {en && (
+            <p lang="zh-CN">
+              北京大学国际政治系《中国现代史统计资料选编》，河南人民出版社，1985 年，第 85 页。
+            </p>
+          )}
+        </li>
+      </ul>
+    </section>
+    <section id="lucide">
+      <h2>{t("Smart Cooking · 图标许可", "Smart Cooking · Icon licenses")}</h2>
+      <p>
+        {t(
+          "应用图标基于 Lucide 的 ChefHat，调整了尺寸、线宽和配色。界面截图也包含 Lucide 图标。以下保留取材版本的版权声明和许可，以及部分图标所源自的 Feather 项目的许可。",
+          "The app icon adapts Lucide’s ChefHat with a different size, stroke width and palette. The screenshots also show Lucide icons. The original notices below include Feather, the source of some Lucide icons.",
+        )}
+      </p>
+      <details>
+        <summary>Lucide · lucide-react 0.468.0 · ISC</summary>
+        <pre lang="en">{lucide.trim()}</pre>
+      </details>
+      <details>
+        <summary>Feather · MIT</summary>
+        <pre lang="en">{feather.trim()}</pre>
+      </details>
+      <p>
+        {t(
+          "本站代码的许可不涵盖第三方图标、平台标识、小游戏码或所引史料。",
+          "The site’s code license does not cover third-party icons, platform marks, the WeChat game code or the historical sources.",
+        )}
+      </p>
+    </section>
+  </article>
+</SiteLayout>

@@ -1,0 +1,1228 @@
+@keyframes lab-arrival {
+  from {
+    transform: scale(0.82);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+.engineering {
+  /* In-place practice demos reuse the Tool Output dialog, header and folio links. */
+  .practice-lab {
+    --bad: #ffac98;
+    --dim: color-mix(in srgb, var(--map), var(--line));
+
+    padding-top: 25px;
+  }
+
+  :root[data-theme="light"] & .practice-lab {
+    --bad: #a23829;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) & .practice-lab {
+      --bad: #a23829;
+    }
+  }
+
+  .lab-label {
+    color: var(--accent);
+    font: 500 13px/1.5 var(--mono);
+    letter-spacing: 0.01em;
+    margin-bottom: 10px;
+  }
+
+  .practice-lab h3 {
+    font-size: clamp(20px, 2.1vw, 24px);
+    margin-bottom: 8px;
+    text-wrap: pretty;
+  }
+
+  .practice-lab .lab-intro {
+    line-height: 1.7;
+  }
+
+  .lab-body {
+    margin-top: 20px;
+  }
+
+  .lab-body > .kit-options,
+  .compare-controls,
+  .lab-runbar,
+  .release-toolbar,
+  .matrix-score,
+  .matrix-key,
+  .matrix-detail,
+  .compare-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .lab-body > .kit-options {
+    gap: 3px;
+  }
+
+  .lab-matrix button {
+    display: flex;
+    align-items: center;
+    padding: 5px 10px;
+    gap: 12px;
+    text-align: left;
+    min-height: 36px;
+    width: 100%;
+    line-height: 1.3;
+  }
+
+  .compare-points button {
+    flex: 1;
+    padding: 4px;
+  }
+
+  .lab-body > .kit-options button {
+    flex: 1 1 0;
+    padding: 6px 4px;
+    min-width: 0;
+    min-height: 40px;
+  }
+
+  .matrix-key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .split-rule > span {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    border: 2px solid white;
+    border-radius: 50%;
+    background: #142b33;
+    color: #96f4d3;
+    box-shadow: 0 2px 7px #1226325c;
+  }
+
+  .fault-output > span,
+  .fault-card > div > span {
+    color: var(--quiet);
+  }
+
+  .compare-caption,
+  .compare-spec,
+  .compare-crops > div > span {
+    font-size: 13px;
+    color: var(--soft);
+    line-height: 1.5;
+    margin-bottom: 8px;
+    display: flex;
+  }
+
+  .compare-crops > div > span {
+    margin: 0 0 5px;
+    color: var(--quiet);
+  }
+
+  .lab-matrix button span {
+    color: var(--quiet);
+    font: 13px/1.4 var(--mono);
+  }
+
+  .lab-matrix .picked button,
+  .lab-matrix .picked button span {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .compare-controls .kit-options button {
+    flex: 1;
+    padding-inline: 5px;
+  }
+
+  .lab-body .kit-options button:hover {
+    background: var(--faint);
+  }
+
+  .lab-body .kit-options button[aria-pressed="true"] {
+    background: var(--selected);
+  }
+
+  .lab-body .lab-caveat {
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.65;
+    margin: 18px 0 17px;
+  }
+
+  .lab-mark {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+
+  .lab-links a[target] {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 14px;
+    min-height: 44px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .lab-terminal .symbol {
+    color: #8ce4c6;
+  }
+
+  .compare-plate .symbol {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.4;
+  }
+
+  .lab-links a[target] .symbol {
+    width: 17px;
+    height: 17px;
+  }
+
+  .tool-log .lab-links .kit-related {
+    color: var(--accent);
+    font-size: 14px;
+    text-align: left;
+  }
+
+  .tool-log .lab-links a:hover {
+    color: var(--hit);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .lab-body .lab-run {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    border-radius: 6px;
+    padding: 8px 16px;
+    color: var(--button);
+    background: var(--accent);
+    font-size: 14px;
+    line-height: 1.35;
+    font-weight: 630;
+    flex: none;
+  }
+
+  .lab-body .lab-run:hover {
+    background: var(--hit);
+  }
+
+  .tool-drawer .lab-body .lab-run:focus-visible {
+    outline-offset: 3px;
+  }
+
+  .fault-result .lab-mark {
+    margin-top: 4px;
+  }
+
+  .lab-matrix td .lab-mark {
+    margin: auto;
+  }
+
+  .lab-body .lab-run .lab-mark {
+    width: 17px;
+    height: 17px;
+  }
+
+  .lab-runbar,
+  .release-toolbar {
+    padding: 16px 0;
+    flex-wrap: wrap;
+  }
+
+  .lab-runbar label {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    color: var(--soft);
+    min-height: 42px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .lab-runbar input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    margin: 0;
+  }
+
+  .matrix-score {
+    gap: 20px;
+  }
+
+  .matrix-score > div {
+    display: flex;
+    align-items: baseline;
+    white-space: nowrap;
+    gap: 7px;
+    color: var(--quiet);
+    font-size: 14px;
+  }
+
+  .matrix-score strong {
+    font: 600 36px/1.12 var(--mono);
+    color: var(--accent);
+    letter-spacing: -0.055em;
+  }
+
+  .matrix-score p {
+    font-size: 14px;
+    text-align: right;
+    line-height: 1.45;
+  }
+
+  .matrix-meter {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 5px;
+    margin: 9px 0 17px;
+  }
+
+  .matrix-meter i {
+    height: 5px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+
+  .matrix-meter i.lit {
+    background: var(--accent);
+  }
+
+  .matrix-key {
+    min-height: 20px;
+    gap: 17px;
+    justify-content: flex-end;
+    margin: 14px 0 6px;
+    font-size: 12px;
+  }
+
+  .grade-0 {
+    color: var(--bad);
+  }
+
+  .grade-1 {
+    color: var(--accent);
+  }
+
+  .grade-2 {
+    color: var(--quiet);
+  }
+
+  .lab-matrix {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 14px;
+    table-layout: fixed;
+  }
+
+  .lab-matrix th,
+  .lab-matrix td {
+    padding: 0;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+    font-weight: 400;
+  }
+
+  .lab-matrix thead th {
+    color: var(--quiet);
+    font-size: 13px;
+    padding-block: 6px;
+  }
+
+  .lab-matrix .picked th {
+    box-shadow: inset 2px 0 var(--accent);
+  }
+
+  .lab-matrix thead th:not(:first-child) {
+    width: 13%;
+  }
+
+  .lab-matrix thead th:first-child {
+    text-align: left;
+    padding-left: 9px;
+  }
+
+  .lab-matrix tbody tr:not(.fault-note) {
+    cursor: pointer;
+  }
+
+  .lab-matrix tbody tr:not(.fault-note):hover {
+    background: var(--faint);
+  }
+
+  .lab-matrix tbody tr.picked {
+    background: var(--selected);
+  }
+
+  .traffic i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--selected);
+  }
+
+  .lab-matrix .locked i {
+    display: block;
+    width: 4px;
+    height: 4px;
+    background: var(--dim);
+    border-radius: 50%;
+    margin: auto;
+  }
+
+  .matrix-unused::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    background: var(--dim);
+    margin: 0 6px;
+    border-radius: 50%;
+  }
+
+  .lab-matrix .fault-note td {
+    background: var(--faint);
+    box-shadow: inset 2px 0 var(--accent);
+  }
+
+  .matrix-detail {
+    text-align: left;
+    padding: 12px 15px;
+    line-height: 1.5;
+  }
+
+  .matrix-detail b {
+    font-size: 14px;
+    font-weight: 600;
+    margin-right: 6px;
+  }
+
+  .matrix-detail p {
+    font-size: 14px;
+    line-height: 1.7;
+    width: 100%;
+  }
+
+  .practice-lab .lab-prompt {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--ink);
+    margin: 0 0 8px;
+  }
+
+  .fault-card {
+    display: grid;
+    gap: 10px;
+    padding: 20px 0 17px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .fault-card > div,
+  .fault-output {
+    display: grid;
+    grid-template-columns: 5em 1fr;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 14px;
+  }
+
+  .fault-card p {
+    color: var(--ink);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  @media (width <= 600px) {
+    .fault-preview {
+      font-size: 14px;
+    }
+  }
+
+  .fault-result {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background: var(--faint);
+    padding: 15px 16px;
+    border-radius: 7px;
+    color: var(--accent);
+  }
+
+  .fault-result.bad {
+    color: var(--bad);
+    background: color-mix(in srgb, var(--bad) 7%, var(--paper));
+  }
+
+  .fault-result p {
+    margin-top: 4px;
+    line-height: 1.6;
+    font-size: 14px;
+  }
+
+  .fault-output {
+    margin-top: 14px;
+    align-items: baseline;
+  }
+
+  .fault-output code {
+    font: 13px/1.8 var(--mono);
+    color: var(--soft);
+    min-width: 0;
+  }
+
+  .lab-evidence {
+    margin-top: 14px;
+  }
+
+  .lab-evidence summary {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--accent);
+    cursor: pointer;
+    padding: 12px 0;
+  }
+
+  .lab-evidence summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .lab-terminal {
+    overflow: hidden;
+    background: #0a131b;
+    border: 1px solid #2b3f4c;
+    border-radius: 8px;
+    color: #d5e6ea;
+    font: 14px/1.6 var(--mono);
+  }
+
+  .lab-terminal > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: #121f29;
+    border-bottom: 1px solid #273943;
+  }
+
+  .lab-terminal code {
+    display: block;
+    font: inherit;
+    padding: 19px 16px;
+    color: #a3f2ce;
+    background: linear-gradient(90deg, #52daa814, transparent);
+  }
+
+  .release-boxes b {
+    font: 600 17px/1.3 var(--sans);
+  }
+
+  .compare-finding b {
+    display: block;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 3px;
+  }
+
+  .lab-terminal code b {
+    margin-right: 8px;
+    font-weight: 500;
+  }
+
+  .test-ledger,
+  .release-steps {
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+  }
+
+  .ledger-row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: start;
+    gap: 15px;
+    text-align: left;
+    width: 100%;
+    position: relative;
+  }
+
+  .ledger-row:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 32px;
+    bottom: 0;
+    left: 15px;
+    border-left: 1px dashed var(--dim);
+  }
+
+  .ledger-row > :first-child {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    height: 32px;
+    width: 32px;
+    border: 1px solid var(--edge);
+    background: var(--faint);
+    color: var(--accent);
+    font: 13px var(--mono);
+  }
+
+  .ledger-row > :nth-child(2) {
+    padding: 2px 0 15px;
+    color: var(--soft);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .ledger-row:last-child > :nth-child(2) {
+    padding-bottom: 3px;
+  }
+
+  .ledger-row strong {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 3px;
+  }
+
+  .ledger-row code {
+    display: block;
+    color: inherit;
+    font: 14px/1.7 var(--mono);
+  }
+
+  .ledger-row.good strong {
+    color: var(--accent);
+  }
+
+  .ledger-row.bad strong,
+  .ledger-row.bad > :first-child {
+    color: var(--bad);
+  }
+
+  .ledger-row.bad > :first-child {
+    background: color-mix(in srgb, var(--bad) 8%, var(--paper));
+    border-color: color-mix(in srgb, var(--bad) 57%, var(--line));
+  }
+
+  .ledger-row.pending > :first-child {
+    background: var(--panel);
+    border-color: var(--line);
+    color: var(--quiet);
+  }
+
+  .ledger-row.pending > :nth-child(2) {
+    color: var(--quiet);
+  }
+
+  .release-steps button:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .practice-lab .release-condition {
+    font-size: 14px;
+    line-height: 1.65;
+    margin: 14px 0 12px;
+  }
+
+  .release-map {
+    margin-top: 0;
+    border: 1px solid var(--line);
+    padding: 20px 24px;
+    border-radius: 9px;
+    background:
+      radial-gradient(ellipse 75% 96% at 50% -20%, var(--selected), transparent),
+      radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 1.1px) 50% 50% / 16px 16px,
+      var(--panel);
+  }
+
+  .traffic {
+    width: fit-content;
+    margin: auto;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: var(--paper);
+    color: var(--accent);
+    border: 1px solid var(--edge);
+    padding: 7px 17px;
+    border-radius: 6px;
+    font: 14px/1.5 var(--mono);
+  }
+
+  .release-map svg {
+    width: 100%;
+    height: 48px;
+  }
+
+  .release-map path {
+    fill: none;
+    stroke: var(--dim);
+    vector-effect: non-scaling-stroke;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 4;
+  }
+
+  .release-map[data-active="old"] path:first-child,
+  .release-map[data-active="new"] path:last-child {
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-dasharray: none;
+  }
+
+  .release-boxes {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    justify-items: center;
+  }
+
+  .release-boxes > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    align-items: center;
+    width: min(156px, 88%);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--quiet);
+    border: 1px solid var(--line);
+    padding: 8px 0;
+    font-size: 13px;
+  }
+
+  .release-boxes small {
+    font: 14px/1.3 var(--mono);
+    margin-left: 3px;
+  }
+
+  .compare-crops > div > div {
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .release-map[data-active="old"] .release-boxes > div:first-child,
+  .release-map[data-active="new"] .release-boxes > div:last-child {
+    border-color: var(--edge);
+    background: var(--selected);
+    color: var(--accent);
+  }
+
+  .release-status {
+    color: var(--accent);
+    font-size: 15px;
+    font-weight: 550;
+  }
+
+  .release-status.warning {
+    color: var(--warn);
+  }
+
+  .release-steps .ledger-row[aria-pressed="true"] .step-info {
+    color: var(--ink);
+  }
+
+  .compare-controls {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: clamp(12px, 4vw, 34px);
+  }
+
+  .compare-controls .kit-options {
+    width: 100%;
+  }
+
+  .compare-details .lab-prompt {
+    color: var(--soft);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .compare-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(20px, 3.5vw, 36px);
+    margin-top: 20px;
+  }
+
+  .compare-view {
+    width: 100%;
+    max-width: 247px;
+    justify-self: center;
+  }
+
+  .compare-plate {
+    isolation: isolate;
+    position: relative;
+    aspect-ratio: 390/844;
+    width: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--panel);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .compare-plate img,
+  .compare-plate input,
+  .split-rule,
+  .compare-mark {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    user-select: none;
+  }
+
+  .compare-plate .web-shot {
+    clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+  }
+
+  .compare-mark {
+    inset: auto;
+    border: 2px dashed #ac3609;
+    box-shadow:
+      0 0 0 1px #ffffffb8,
+      inset 0 0 0 1px #ffffffb8;
+    border-radius: 4px;
+  }
+
+  .split-rule {
+    width: 2px;
+    left: var(--cut);
+    background: white;
+    box-shadow: 0 0 0 1px #1a383f80;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .compare-plate input {
+    appearance: none;
+    cursor: ew-resize;
+    opacity: 0;
+    touch-action: pan-y;
+    outline: none;
+  }
+
+  .compare-plate input::-webkit-slider-thumb {
+    appearance: none;
+    width: 1px;
+    height: 44px;
+  }
+
+  .compare-plate input::-moz-range-thumb {
+    width: 1px;
+    height: 44px;
+    border: 0;
+  }
+
+  .compare-plate:has(:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  .compare-plate:has(:focus-visible) .split-rule > span {
+    outline: 2px solid #08685a;
+    outline-offset: 2px;
+  }
+
+  .compare-points .kit-options {
+    width: 100%;
+  }
+
+  .compare-crops {
+    margin-top: 16px;
+    display: grid;
+    gap: 12px;
+  }
+
+  .compare-crops img {
+    position: absolute;
+    max-width: none;
+    height: auto;
+  }
+
+  .practice-lab .compare-finding {
+    font-size: 14px;
+    margin: 14px 0 0;
+    line-height: 1.65;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .matrix-meter i,
+    .release-boxes > div {
+      transition:
+        background 0.25s,
+        color 0.25s;
+    }
+
+    .compare-mark {
+      transition:
+        top 0.16s,
+        left 0.16s,
+        width 0.16s,
+        height 0.16s;
+    }
+
+    .release-steps .ledger-row:not(.pending) .step-sign {
+      animation: lab-arrival 0.32s ease-out;
+    }
+  }
+
+  @media (width <= 600px) {
+    .tool-drawer:has(.practice-lab) .d-head h2 {
+      font-size: 19px;
+      line-height: 1.25;
+      gap: 8px;
+    }
+
+    .tool-drawer:has(.practice-lab) .tool-badge {
+      font-size: 12px;
+    }
+
+    .tool-drawer:has(.practice-lab) .d-head {
+      padding-block: 12px;
+    }
+
+    .practice-lab {
+      padding-top: 18px;
+    }
+
+    .lab-label {
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+
+    .practice-lab .lab-intro {
+      font-size: 14px;
+    }
+
+    .lab-body {
+      margin-top: 15px;
+    }
+
+    .matrix-score {
+      gap: 10px;
+    }
+
+    .matrix-score strong {
+      font-size: 29px;
+    }
+
+    .matrix-score p,
+    .matrix-score > div {
+      font-size: 12px;
+    }
+
+    .matrix-meter {
+      margin: 9px 0 13px;
+      gap: 3px;
+    }
+
+    .lab-matrix button {
+      font-size: 13px;
+      padding-left: 6px;
+      gap: 7px;
+      min-height: 38px;
+    }
+
+    .lab-body .kit-options button {
+      font-size: 13px;
+      padding: 4px 2px;
+    }
+
+    .lab-matrix thead th {
+      font-size: 12px;
+    }
+
+    .lab-matrix thead th:not(:first-child) {
+      width: 12%;
+    }
+
+    .matrix-key {
+      margin: 12px 0 4px;
+      font-size: 12px;
+      gap: 10px;
+    }
+
+    .matrix-key span {
+      gap: 2px;
+    }
+
+    .matrix-key:lang(en) {
+      font-size: 11px;
+      gap: 6px;
+    }
+
+    .matrix-detail {
+      padding: 9px 11px;
+    }
+
+    .matrix-detail p,
+    .matrix-detail b {
+      font-size: 13px;
+    }
+
+    .lab-matrix button span {
+      font-size: 12px;
+    }
+
+    .lab-matrix .lab-mark,
+    .matrix-key .lab-mark {
+      width: 16px;
+      height: 16px;
+    }
+
+    .lab-body .lab-run {
+      font-size: 13px;
+      min-height: 44px;
+      padding: 8px 12px;
+      gap: 5px;
+    }
+
+    .lab-runbar label {
+      font-size: 13px;
+      gap: 6px;
+    }
+
+    .lab-terminal,
+    .ledger-row code {
+      font-size: 13px;
+    }
+
+    .ledger-row {
+      gap: 12px;
+    }
+
+    .ledger-row strong {
+      font-size: 15px;
+    }
+
+    .ledger-row > :nth-child(2) {
+      font-size: 13px;
+    }
+
+    .release-status {
+      font-size: 14px;
+    }
+
+    .release-map {
+      padding: 17px 14px;
+    }
+
+    .release-map svg {
+      height: 36px;
+    }
+
+    .lab-body .lab-prompt {
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .fault-card {
+      gap: 8px;
+      padding-block: 15px;
+    }
+
+    .fault-card > div,
+    .fault-output {
+      gap: 8px;
+      grid-template-columns: 4.4em minmax(0, 1fr);
+      font-size: 13px;
+    }
+
+    .fault-card > div:lang(en),
+    .fault-output:lang(en) {
+      grid-template-columns: 4.7em minmax(0, 1fr);
+    }
+
+    .fault-card p,
+    .test-ledger p {
+      font-size: 14px;
+    }
+
+    .release-boxes b {
+      font-size: 15px;
+    }
+
+    .release-boxes small {
+      font-size: 12px;
+    }
+
+    .compare-controls {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 8px;
+    }
+
+    .compare-controls .kit-options button {
+      padding-inline: 2px;
+    }
+
+    .compare-details .lab-prompt {
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .compare-layout {
+      gap: 16px;
+      grid-template-columns: 1.14fr 1fr;
+      margin-top: 14px;
+    }
+
+    .compare-caption,
+    .compare-crops > div > span {
+      font-size: 12px;
+    }
+
+    .compare-points .kit-options button {
+      font-size: 12px;
+      min-height: 37px;
+    }
+
+    .compare-crops {
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .compare-mark {
+      border-width: 1px;
+    }
+
+    .practice-lab .compare-finding {
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .compare-plate .split-rule > span {
+      width: 28px;
+      height: 28px;
+    }
+
+    .compare-plate .symbol {
+      width: 12px;
+    }
+  }
+
+  @media (width <= 480px) {
+    .tool-drawer:has(.practice-lab) .tool-badge:lang(en) {
+      display: none;
+    }
+
+    .tool-drawer:has(.practice-lab) .d-head h2:lang(en) {
+      font-size: 17px;
+    }
+
+    .lab-runbar:lang(en),
+    .release-toolbar:lang(en) {
+      gap: 6px;
+    }
+
+    .lab-runbar label,
+    .release-status {
+      flex: 1 1 110px;
+    }
+
+    .lab-body .kit-options button {
+      line-height: 1.3;
+    }
+
+    .lab-body .kit-options button:lang(en) {
+      font-size: 12px;
+    }
+
+    .compare-controls {
+      grid-template-columns: 1.3fr 1fr;
+    }
+
+    .compare-points .kit-options:lang(en) {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .compare-points .kit-options:lang(en) button {
+      flex: 1 1 50px;
+    }
+  }
+
+  @media (width <= 355px) {
+    .tool-drawer:has(.practice-lab) {
+      --gutter: 15px;
+    }
+
+    .tool-drawer:has(.practice-lab) .d-head {
+      gap: 7px;
+    }
+
+    .tool-drawer:has(.practice-lab) .d-head h2:lang(en) {
+      font-size: 16px;
+    }
+
+    .tool-drawer:has(.practice-lab) .d-head h2 .symbol {
+      display: none;
+    }
+
+    :where(.lab-body) .kit-options button {
+      font-size: 12px;
+    }
+
+    .compare-layout {
+      gap: 11px;
+      grid-template-columns: 1.1fr 1fr;
+    }
+
+    .compare-controls:lang(en) {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .matrix-score {
+      align-items: start;
+    }
+
+    .lab-matrix button {
+      font-size: 12px;
+      gap: 5px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .compare-plate:has(:focus-visible),
+    .lab-matrix .picked {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    .split-rule {
+      border: 1px solid CanvasText;
+    }
+  }
+}

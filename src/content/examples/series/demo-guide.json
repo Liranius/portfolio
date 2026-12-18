@@ -1,0 +1,8 @@
+{
+  "title": {
+    "zh": "示例读本",
+    "en": "Sample reader"
+  },
+  "order": "manual",
+  "entries": ["demo-bookmark", "verify-checks"]
+}

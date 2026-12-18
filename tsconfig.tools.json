@@ -6,5 +6,5 @@
     "tsBuildInfoFile": "./.cache/tools.tsbuildinfo"
   },
   "include": ["*.config.ts"],
-  "exclude": ["playwright.config.ts"]
+  "exclude": ["playwright.config.ts", "astro.config.ts"]
 }

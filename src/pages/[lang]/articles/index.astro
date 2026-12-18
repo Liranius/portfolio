@@ -1,0 +1,44 @@
+---
+import ReadingLayout from "../../../components/ReadingLayout.astro";
+import ArticleList from "../../../components/ArticleList.astro";
+import { locales, seriesPath } from "../../../articles/catalog";
+import { library } from "../../../site/library";
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang }, props: { lang } }));
+}
+const { lang } = Astro.props;
+const { articles, series } = await library();
+const en = lang === "en";
+const title = en ? "Articles" : "技术文章";
+const inSeries = new Set(series.flatMap((s) => s.entries.map((item) => item.id)));
+const standalone = articles.filter((item) => item.lang === lang && !inSeries.has(item.id));
+---
+
+<ReadingLayout {title} {lang}>
+  <div class="shelf">
+    <p class="kicker">Liranius / {en ? "Engineering" : "工程实践"}</p>
+    <h1>{title}</h1>
+    {series.length > 0 && (
+      <section>
+        <h2>{en ? "Series" : "专题"}</h2>
+        {series.map((group) => (
+          <a class="collection" href={seriesPath(group.id, lang)}>
+            <strong>{group.title[lang]}</strong>
+            <small>
+              {group.entries.length}
+              {en ? (group.entries.length === 1 ? " article" : " articles") : " 篇"}{" "}
+              <span aria-hidden="true">→</span>
+            </small>
+          </a>
+        ))}
+      </section>
+    )}
+    {standalone.length > 0 && (
+      <section>
+        <h2>{en ? "Standalone articles" : "独立文章"}</h2>
+        <ArticleList articles={standalone} />
+      </section>
+    )}
+  </div>
+</ReadingLayout>

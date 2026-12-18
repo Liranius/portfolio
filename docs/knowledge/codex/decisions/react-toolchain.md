@@ -9,6 +9,7 @@ sources:
   - package.json
   - eslint.config.mjs
   - vite.config.ts
+  - astro.config.ts
 ---
 
 # 作品集沿用 React 技术栈
@@ -18,5 +19,9 @@ sources:
 ## Observations
 
 - [decision] 保留 React、Vite 和 TypeScript，检查覆盖 TSX、普通 TypeScript、工具脚本和 CSS。
-- [compatibility] 接入时 typescript-eslint 8.75.0 的 TypeScript 上限低于 7。ESLint 使用 Babel 解析语法，Oxlint 负责类型感知规则，tsc 检查声明和程序类型。升级解析器时复核兼容范围。
+- [compatibility] 初次接入时 typescript-eslint 8.75.0 的 TypeScript 上限低于 7，曾用 Babel 解析语法。Astro 接入后，ESLint 通过 TypeScript 6 API 解析语法，Oxlint 负责类型感知规则，默认 tsc 仍为 7。
 - [branch] main
+
+## Relations
+
+- relates_to [[Astro 接入采用双编译器并限定声明检查例外]]

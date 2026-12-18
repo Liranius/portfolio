@@ -1,0 +1,46 @@
+name: Portfolio release
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Read status, publish an approved build, roll back, or recover an interrupted change
+        type: choice
+        options: [status, publish, rollback, recover]
+        default: status
+        required: true
+      ci_run:
+        description: Successful main push run ID of Portfolio quality (publish only)
+        type: string
+      expected:
+        description: Reviewed current ID or initial for publish and rollback, pending ID for recover
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: portfolio-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify provenance and contact the restricted site controller once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPERATION: ${{ inputs.operation }}
+          CI_RUN: ${{ inputs.ci_run }}
+          EXPECTED: ${{ inputs.expected }}
+          SSH_HOST: ${{ secrets.PORTFOLIO_SSH_HOST }}
+          SSH_PORT: ${{ secrets.PORTFOLIO_SSH_PORT }}
+          SSH_HOST_KEYS: ${{ secrets.PORTFOLIO_KNOWN_HOSTS }}
+          SSH_IDENTITY: ${{ secrets.PORTFOLIO_DEPLOY_KEY }}
+        run: python3 -I -B deploy/release.py

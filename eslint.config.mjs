@@ -1,12 +1,12 @@
-import babelParser from "@babel/eslint-parser";
+import tsParser from "@typescript-eslint/parser";
+import astro from "eslint-plugin-astro";
 import playwright from "eslint-plugin-playwright";
 
-// TypeScript 7 的类型诊断交给 tsc 和 Oxlint。Babel 只解析语法，避免引入第二套 TS 编译器。
-// 当 typescript-eslint 支持本项目的编译器版本时，复核是否仍需独立解析器。
 export default [
   {
     ignores: [
       "dist/**",
+      ".astro/**",
       ".cache/**",
       "coverage/**",
       "playwright-report/**",
@@ -21,19 +21,25 @@ export default [
       "no-return-assign": ["error", "always"],
     },
   },
-  ...[false, true].map((isTSX) => ({
-    files: [isTSX ? "**/*.{tsx,jsx}" : "**/*.{ts,mts,cts}"],
-    languageOptions: {
-      parser: babelParser,
-      parserOptions: {
-        requireConfigFile: false,
-        babelOptions: {
-          babelrc: false,
-          configFile: false,
-          parserOpts: { plugins: isTSX ? ["typescript", "jsx"] : ["typescript"] },
+  {
+    files: ["**/*.{ts,mts,cts,tsx,jsx}"],
+    // 仅解析语法，类型诊断交给 tsc、astro check 和 Oxlint。
+    languageOptions: { parser: tsParser },
+  },
+  ...astro.configs.recommended.map((config) => ({ ...config, basePath: "src" })),
+  {
+    files: ["src/**/*.astro"],
+    rules: {
+      "no-throw-literal": "error",
+      "no-return-assign": ["error", "always"],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXElement[openingElement.name.name='style']",
+          message: "请把样式放在 src 下的独立 CSS 文件中，确保 Stylelint 检查。",
         },
-      },
+      ],
     },
-  })),
+  },
   { ...playwright.configs["flat/recommended"], files: ["e2e/**/*.{ts,tsx}"] },
 ];

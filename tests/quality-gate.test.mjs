@@ -52,3 +52,40 @@ it.each(["failure", "skipped", "cancelled"])("即使结论被改写为成功也�
   expect(result.status).toBe(1);
   expect(result.errors).toContain("Required steps did not succeed: lint");
 });
+
+it("质量流程只归档通过模拟与浏览器验收的 main 推送产物", () => {
+  const steps = workflow.jobs.verify.steps;
+  const slot = (id) => steps.findIndex((step) => step.id === id);
+  const index = steps.findIndex((step) => step.with?.name?.startsWith("portfolio-"));
+  expect(steps[slot("build")].run).toBe("pnpm run build:release");
+  expect(slot("rehearsal")).toBeGreaterThan(slot("build"));
+  expect(steps[slot("rehearsal")].run).toContain("pnpm test:deploy");
+  expect(index).toBeGreaterThan(slot("rehearsal"));
+  expect(index).toBeGreaterThan(slot("e2e"));
+  expect(steps[index].if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'");
+  expect(steps[index].with.path.trim().split("\n")).toEqual([
+    ".cache/release/portfolio.tar.gz",
+    ".cache/release/portfolio.tar.gz.sha256",
+  ]);
+  expect(steps[index].with["if-no-files-found"]).toBe("error");
+});
+
+it("生产入口只能从 main 手动执行，默认查状态，独立发布身份只在执行步骤可用", () => {
+  const delivery = load(readFileSync(".github/workflows/deploy.yml", "utf8"));
+  expect(Object.keys(delivery.on)).toEqual(["workflow_dispatch"]);
+  const operation = delivery.on.workflow_dispatch.inputs.operation;
+  expect(operation.options).toEqual(["status", "publish", "rollback", "recover"]);
+  expect(operation.default).toBe("status");
+  expect(delivery.permissions).toEqual({ contents: "read", actions: "read" });
+  expect(delivery.concurrency["cancel-in-progress"]).toBe(false);
+  const job = delivery.jobs.release;
+  expect(job.if).toBe("github.ref == 'refs/heads/main'");
+  expect(job.environment).toBe("production");
+  const [checkout, command] = job.steps;
+  expect(checkout.uses).toMatch(/^actions\/checkout@[a-f0-9]{40}$/);
+  expect(checkout.with["persist-credentials"]).toBe(false);
+  expect(checkout.env).toBeUndefined();
+  expect(command.env.SSH_IDENTITY).toContain("secrets.PORTFOLIO_DEPLOY_KEY");
+  expect(command.run).toBe("python3 -I -B deploy/release.py");
+  expect(job.steps).toHaveLength(2);
+});

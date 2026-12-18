@@ -1,0 +1,519 @@
+@keyframes orbit {
+  to {
+    stroke-dashoffset: -300;
+  }
+}
+
+:where(.engineering) {
+  #hero {
+    display: grid;
+    grid-template-columns: 39% 61%;
+    align-items: center;
+    position: relative;
+    isolation: isolate;
+    padding: 25px 0 29px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  #hero::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 32%;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 61% 50%, var(--glow), transparent 69%);
+    mask-image: linear-gradient(to left, transparent, #000 25%);
+    z-index: -1;
+  }
+
+  #intro {
+    padding: 22px 0;
+    z-index: 1;
+    min-width: 0;
+  }
+
+  .eyebrow,
+  .step-copy b {
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.4;
+    letter-spacing: 0.025em;
+  }
+
+  .eyebrow {
+    gap: 11px;
+    color: var(--accent);
+    font-weight: 500;
+    min-height: 21px;
+  }
+
+  .practice .eyebrow {
+    font: 650 clamp(17px, 1.6vw, 22px)/1.35 var(--sans);
+    letter-spacing: 0.04em;
+  }
+
+  .signal {
+    width: 17px;
+    height: 1em;
+    transform: skewX(-27deg);
+    background: repeating-linear-gradient(90deg, currentcolor 0 3px, transparent 3px 6px);
+  }
+
+  #intro p,
+  .step-copy {
+    color: var(--soft);
+    font-size: clamp(16px, 1.25vw, 18px);
+    line-height: 1.9;
+    max-width: 23em;
+    text-wrap: pretty;
+  }
+
+  #case-answer p {
+    max-width: 46em;
+  }
+
+  &:lang(en) #intro p {
+    line-height: 1.65;
+    max-width: 22em;
+  }
+
+  .primary {
+    background: var(--accent);
+    color: var(--button);
+    font-size: 15px;
+    min-height: 46px;
+    padding: 0 20px;
+    gap: 22px;
+    justify-content: center;
+    border-radius: 5px;
+    font-weight: 600;
+    margin-top: 26px;
+  }
+
+  .primary:hover {
+    background: var(--hit);
+    color: var(--button);
+  }
+
+  .primary .symbol,
+  .action .symbol {
+    transition: transform 0.2s;
+  }
+
+  .primary:hover .symbol,
+  .action:hover .symbol {
+    transform: translateX(3px);
+  }
+
+  #visual {
+    position: relative;
+    min-width: 0;
+    isolation: isolate;
+  }
+
+  .cycle::before {
+    content: "";
+    position: absolute;
+    inset: -3% 0;
+    background: radial-gradient(var(--map) 0.8px, transparent 1px) 0 0/17px 17px;
+    opacity: 0.42;
+    mask-image: radial-gradient(ellipse, #000 36%, transparent 76%);
+  }
+
+  #hero.practice {
+    grid-template-columns: 45% 55%;
+  }
+
+  #hero.practice h1 {
+    font-size: clamp(27px, 3.25vw, 45px);
+    text-wrap: balance;
+    line-height: 1.25;
+    letter-spacing: -0.04em;
+  }
+
+  .step-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 26em;
+  }
+
+  #intro .step-copy p {
+    grid-area: 2 / 1;
+    max-width: 100%;
+  }
+
+  .step-copy p[aria-hidden="true"] {
+    visibility: hidden;
+  }
+
+  .step-copy b {
+    color: var(--accent);
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  #practice-notes {
+    display: grid;
+    grid-template-columns: minmax(242px, 35%) minmax(0, 1fr);
+    gap: 18px clamp(16px, 2.5vw, 32px);
+    padding: 24px 0 18px;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+
+  #case-question {
+    font-size: 17px;
+    letter-spacing: 0;
+  }
+
+  #case-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 11px;
+  }
+
+  #case-options button {
+    min-height: 44px;
+    min-width: 56px;
+    padding: 0 13px;
+    color: var(--soft);
+    font-size: 14px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+  }
+
+  #case-options button:is(:hover, [aria-pressed="true"]) {
+    color: var(--accent);
+    background: var(--selected);
+    border-color: var(--accent);
+  }
+
+  #case-options button[aria-pressed="true"] {
+    font-weight: 650;
+  }
+
+  #case-answer {
+    padding-left: clamp(15px, 2vw, 25px);
+    border-left: 1px solid var(--map);
+    color: var(--soft);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  #case-answer strong {
+    display: block;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1.45;
+    margin-bottom: 5px;
+  }
+
+  #case-note {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line);
+    color: var(--quiet);
+    font: 13px/1.75 var(--sans);
+    padding-top: 14px;
+  }
+
+  @media (width <= 940px) {
+    #case-options button {
+      padding-inline: 9px;
+    }
+  }
+
+  .cycle {
+    position: relative;
+    width: 100%;
+    isolation: isolate;
+  }
+
+  .cycle > svg {
+    display: block;
+    width: 100%;
+    color: var(--accent);
+    overflow: visible;
+  }
+
+  .phase {
+    display: flex;
+    white-space: nowrap;
+    position: absolute;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 17px;
+    gap: 10px;
+    top: var(--y);
+    left: var(--x);
+    transform: translate(-50%, -50%);
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 550;
+    border-radius: 7px;
+    border: 1px solid var(--map);
+    background: var(--panel);
+    box-shadow: 0 5px 22px var(--shadow);
+  }
+
+  .phase[data-i="0"] {
+    --x: 50%;
+    --y: 14%;
+  }
+
+  .phase[data-i="1"] {
+    --x: 80%;
+    --y: 73%;
+  }
+
+  .phase[data-i="2"] {
+    --x: 20%;
+    --y: 73%;
+  }
+
+  .phase[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--button);
+    border-color: var(--accent);
+  }
+
+  #motion {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--soft);
+  }
+
+  /* Leave room below the right-hand phase for the 44px playback control. */
+  .practice #visual {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 460px) {
+    .cycle {
+      margin-bottom: 22px;
+    }
+
+    .cycle #motion {
+      bottom: -22px;
+    }
+  }
+
+  @container (max-width: 320px) {
+    .cycle {
+      margin-bottom: 30px;
+    }
+
+    .cycle #motion {
+      bottom: -30px;
+    }
+  }
+
+  .flow {
+    animation: orbit 8s linear infinite;
+  }
+
+  .still .flow {
+    animation-play-state: paused;
+  }
+
+  @media (width <= 1100px) {
+    #hero {
+      grid-template-columns: 40% 60%;
+      padding: 22px 0;
+    }
+
+    #intro {
+      padding: 12px 0;
+    }
+
+    .primary {
+      margin-top: 20px;
+    }
+  }
+
+  @media (width <= 940px) {
+    #hero.practice {
+      grid-template-columns: 45% 55%;
+    }
+
+    .phase {
+      font-size: 14px;
+      gap: 6px;
+      padding: 0 12px;
+    }
+  }
+
+  @media (width >= 681px) and (width <= 940px) {
+    .practice .eyebrow {
+      gap: 8px;
+      font-size: 16px;
+      letter-spacing: 0.015em;
+    }
+  }
+
+  @media (width >= 681px) and (width <= 830px) {
+    #intro p {
+      font-size: 15px;
+    }
+
+    .eyebrow,
+    .step-copy b {
+      font-size: 12px;
+    }
+
+    .phase .symbol {
+      display: none;
+    }
+  }
+
+  @media (width <= 680px) {
+    #hero.practice {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      padding: 24px 0 19px;
+    }
+
+    #hero::before {
+      inset: 20% 0 0;
+    }
+
+    #intro {
+      padding: 0;
+    }
+
+    #hero.practice h1 {
+      margin: 10px 0 9px;
+      line-height: 1.18;
+      font-size: clamp(26px, 7.4vw, 36px);
+      margin-bottom: 12px;
+    }
+
+    .eyebrow,
+    .step-copy b {
+      font-size: 13px;
+    }
+
+    .signal {
+      height: 12px;
+      width: 15px;
+    }
+
+    #intro p,
+    &:lang(en) #intro p {
+      font-size: 15px;
+      line-height: 1.7;
+      max-width: 100%;
+    }
+
+    .primary {
+      width: fit-content;
+      min-height: 44px;
+      padding: 0 15px;
+      gap: 10px;
+      font-size: 14px;
+      margin-top: 16px;
+    }
+
+    #visual {
+      width: 100%;
+      margin: 22px auto 0;
+      max-width: 490px;
+    }
+
+    .practice .eyebrow {
+      font-size: 18px;
+    }
+
+    .practice .signal {
+      height: 16px;
+    }
+
+    .phase {
+      padding: 0 11px;
+      min-height: 44px;
+      font-size: 14px;
+    }
+
+    .phase .symbol {
+      width: 16px;
+    }
+
+    #motion {
+      border: 0;
+      background: none;
+    }
+
+    .step-copy {
+      max-width: 100%;
+    }
+
+    #practice-notes {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 13px;
+      padding: 14px 0;
+    }
+
+    .case-picker {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #case-question {
+      font-size: 15px;
+    }
+
+    #case-options {
+      margin-top: 0;
+      gap: 6px;
+    }
+
+    #case-options button {
+      min-width: 44px;
+      font-size: 13px;
+    }
+
+    #case-answer {
+      font-size: 14px;
+      padding-left: 12px;
+    }
+
+    #case-note {
+      padding-top: 11px;
+    }
+
+    .practice #visual {
+      margin-top: 15px;
+    }
+  }
+
+  @media (width <= 360px) {
+    .primary {
+      font-size: 13px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .primary {
+      background: ButtonFace;
+      color: ButtonText;
+    }
+  }
+}
+
+@media (width <= 410px) {
+  .engineering .phase .symbol {
+    display: none;
+  }
+
+  .engineering .phase {
+    font-size: 13px;
+  }
+}

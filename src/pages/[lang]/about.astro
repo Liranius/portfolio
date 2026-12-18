@@ -1,0 +1,178 @@
+---
+import { worksFor } from "../../site/works";
+import SiteLayout from "../../components/SiteLayout.astro";
+import { localizedPages, navigation } from "../../shell/routes";
+import { icon } from "../../articles/symbols";
+import { profile } from "../../about/content";
+import Board from "../../about/Board.astro";
+import Illustration from "../../about/Illustration.astro";
+import tools from "../../shell/tools.json";
+import evidence from "../../assets/ai-workflow-research/order-regression.webp?url&no-inline";
+import "../../work/work.css";
+import "../../work/detail.css";
+import "../../about/cover.css";
+import "../../about/profile.css";
+import "../../about/evidence.css";
+
+export function getStaticPaths() {
+  return localizedPages();
+}
+const { lang } = Astro.props;
+const en = lang === "en";
+const t = (zh: string, english: string) => (en ? english : zh);
+const { story, orders } = profile(lang);
+const intro = t(
+  "做了 10 年前端，也带了多年开发团队。",
+  "I’ve spent 10 years in frontend development and years leading teams.",
+);
+const change = t(
+  "如今，AI 正在改变我思考问题和解决问题的方式。",
+  "AI is changing how I think about problems and solve them.",
+);
+const works = await worksFor(lang);
+const featured = ["smart-cooking", "bubble-star-game"].map((id) =>
+  works.find((item) => item.id === id)!,
+);
+const standards = tools
+  .find((item) => item.id === "plumbline")!
+  .modules!.find((m) => m.id === "standards")!;
+---
+
+<SiteLayout
+  {lang}
+  section="about"
+  title={navigation[lang].about}
+  description={intro + " " + change}
+>
+  <div class="wrap profile">
+    <section id="hero" class="about" aria-labelledby="hero-title">
+      <div id="intro">
+        <div class="eyebrow">
+          <span class="prompt" aria-hidden="true">
+            ❯
+          </span>{" "}
+          whoami<span class="cursor"></span>
+        </div>
+        <h1 id="hero-title">
+          <span>{t("你好，我是", "Hi, I’m")}</span> Liranius{en && <i>.</i>}
+        </h1>
+        <p>
+          {intro} <span>{change}</span>
+        </p>
+        <p>
+          {t(
+            "喜欢研究复杂的系统，也喜欢解决生活里的小麻烦。",
+            "I like figuring out complex systems and fixing small everyday annoyances.",
+          )}{" "}
+          <span>
+            {t(
+              "偶尔，这两件事会出现在同一个 Git 仓库里。",
+              "Sometimes both end up in the same Git repository.",
+            )}
+          </span>
+        </p>
+      </div>
+      <div id="visual">
+        <Board {en} />
+      </div>
+    </section>
+    <div class="biography">
+      {story.map(({ id, title, text }, i) => (
+        <section class="bio-part" id={`bio-${id}`} aria-labelledby={`title-${id}`}>
+          <div class="bio-opening">
+            <h2 id={`title-${id}`} tabindex="-1">
+              <span aria-hidden="true">0{i + 1}</span>
+              {title}
+            </h2>
+            <p>{text[0]}</p>
+          </div>
+          {id === "start" && <Illustration {id} {lang} />}
+          <div class="bio-prose">
+            {text.slice(1).map((line, k) => (
+              <p>{id === "life" && k === text.length - 2 ? <strong>{line}</strong> : line}</p>
+            ))}
+          </div>
+          {id === "code" && (
+            <Illustration {id} {lang}>
+              <a class="action" data-show="orders" href={evidence} aria-haspopup="dialog">
+                {orders.name}
+                <Fragment set:html={icon("arrow")} />
+              </a>
+            </Illustration>
+          )}
+          {(id === "ai" || id === "team") && <Illustration {id} {lang} />}
+          {id === "life" && (
+            <div class="bio-finish">
+              <a class="bio-encore" href="#bio-start">
+                <canvas width="160" height="66" aria-hidden="true"></canvas>
+                <span class="action">
+                  {t("再跑一圈", "Another lap")}
+                  <Fragment set:html={icon("arrow", "up")} />
+                </span>
+              </a>
+              <div class="bio-projects">
+                {featured.map((item) => (
+                  <a
+                    class="action"
+                    data-show={item.id}
+                    aria-haspopup="dialog"
+                    href={`/${lang}/#${item.id}`}
+                  >
+                    {item.name}
+                    <Fragment set:html={icon("arrow")} />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+    <dialog id="orders" class="reader" aria-labelledby="order-title">
+      <div class="d-head">
+        <h2 id="order-title">
+          <span class="article-type">{orders.tag}</span>
+          {orders.name}
+        </h2>
+        <button class="close" aria-label={t("关闭", "Close")}>
+          <Fragment set:html={icon("close")} />
+        </button>
+      </div>
+      <article class="story">
+        <p class="lead">{orders.desc}</p>
+        {orders.sections.map(([title, text]) => (
+          <>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </>
+        ))}
+        <figure>
+          <a
+            href={evidence}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("新窗口查看案例原图", "Open original in a new tab")}
+          >
+            <img src={evidence} alt={orders.desc} loading="lazy" />
+          </a>
+          <figcaption>
+            {t("AI 工作流研究 · 点击查看原图", "AI workflow research · View original in Chinese")}
+          </figcaption>
+        </figure>
+        <a class="action related" href={`/${lang}/tools/plumbline/#${standards.id}`}>
+          {t("延伸阅读 · ", "Related · ")}
+          {standards.name[lang]}
+          <Fragment set:html={icon("arrow")} />
+        </a>
+      </article>
+    </dialog>
+    <div data-projects={JSON.stringify(featured)}></div>
+  </div>
+  <script>
+    import { setupAbout } from "../../about/index";
+    document.addEventListener("astro:page-load", () => {
+      const root = document.querySelector<HTMLElement>(".profile");
+      if (root) setupAbout(root);
+    });
+  </script>
+</SiteLayout>

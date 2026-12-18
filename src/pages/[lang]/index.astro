@@ -1,0 +1,9 @@
+---
+import WorkHome from "../../components/WorkHome.astro";
+import { localizedPages } from "../../shell/routes";
+export function getStaticPaths() {
+  return localizedPages();
+}
+---
+
+<WorkHome lang={Astro.props.lang} />

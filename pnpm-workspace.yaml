@@ -1,5 +1,8 @@
 engineStrict: true
 strictPeerDependencies: true
 saveExact: true
+minimumReleaseAgeStrict: true
 allowBuilds:
   lefthook: false
+  sharp: false
+  esbuild: false

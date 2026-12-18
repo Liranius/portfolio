@@ -1,0 +1,44 @@
+---
+import { icon } from "../articles/symbols";
+import type { Locale } from "../shell/routes";
+import "../articles/engineering.css";
+import "../articles/folio.css";
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const en = lang === "en";
+---
+
+<div class="folio-top">
+  <a class="folio-back" href={`/${lang}/practice/`}>
+    <Fragment set:html={icon("arrow", "back")} />
+    {en ? "Engineering" : "工程实践"}
+  </a>
+  <button class="share-reading" hidden>
+    <Fragment set:html={icon("share-page")} />
+    <span>{en ? "Copy link" : "复制链接"}</span>
+  </button>
+</div>
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const button = document.querySelector<HTMLButtonElement>(".share-reading");
+    if (!button) return;
+    button.hidden = false;
+    const span = button.querySelector("span")!;
+    const original = span.textContent;
+    let timer: number;
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        span.textContent = document.documentElement.lang === "en" ? "Copied" : "已复制";
+      } catch {
+        window.prompt(original ?? "", location.href);
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        span.textContent = original;
+      }, 2000);
+    };
+  });
+</script>
