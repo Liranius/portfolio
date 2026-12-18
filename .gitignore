@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.astro/
 .cache/
 coverage/
 playwright-report/
@@ -9,3 +10,20 @@ test-results/
 !.env.example
 .codegraph/
 .idea/
+
+# Local writing and unpublished series never belong in the public index.
+/src/content/local/
+
+# Local prototype archive and the standalone trial that imports it.
+/design/
+/DESIGN.md
+/experiments/astro/
+
+# Local handoffs, session snapshots and notes backed by private material.
+/docs/handoffs/
+/docs/knowledge/codex/checkpoints/
+/docs/knowledge/codex/portfolio/
+/docs/knowledge/codex/private/
+/docs/knowledge/**/Codex checkpoint - *.md
+/docs/knowledge/codex/decisions/plumbline-project-boundary.md
+/docs/knowledge/codex/decisions/双语首发只公开完整文章.md

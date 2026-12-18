@@ -1,0 +1,52 @@
+---
+interface Props {
+  en: boolean;
+}
+const { en } = Astro.props;
+const t = (zh: string, english: string) => (en ? english : zh);
+---
+
+<div class="trial">
+  <div class="trial-head">
+    <h4>{t("财事 · 规范接入复验", "Finevent · Field test")}</h4>
+    <div
+      role="group"
+      aria-label={t("对比规范接入前后", "Compare checks before and after adoption")}
+    >
+      <button data-trial="before" aria-pressed="true">
+        {t("接入前", "Before")}
+      </button>
+      <button data-trial="after" aria-pressed="false">
+        {t("接入后", "After")}
+      </button>
+    </div>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    {[false, true].map((after) => {
+      const result = after ? t("已拦截", "Caught") : t("漏检", "Missed");
+      return (
+        <div class="trial-rows" hidden={after}>
+          <span>{t("Varlet 测试", "Varlet tests")}</span>
+          <strong>{t("120 项通过", "120 passed")}</strong>
+          <span>{t("第二套测试 · 类型错误", "Suite 2 · Type error")}</span>
+          <strong>{result}</strong>
+          <span>
+            {t("第二套测试", "Suite 2")} · <code>test.only</code>
+          </span>
+          <strong>{result}</strong>
+          <span class="finding">
+            {after
+              ? t(
+                  "补齐检查范围后，两处故意引入的错误都能被发现。",
+                  "After expanding coverage, both deliberate faults are caught.",
+                )
+              : t(
+                  "第二套测试没纳入检查，故意写错也能通过。",
+                  "The checks skip the second suite, so deliberate faults pass.",
+                )}
+          </span>
+        </div>
+      );
+    })}
+  </div>
+</div>

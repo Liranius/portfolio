@@ -1,0 +1,238 @@
+.engineering {
+  --panel: light-dark(#fff, #141b24);
+  --surface: light-dark(#ecf4f6, #101b24);
+  --soft: light-dark(#405564, #aab9c7);
+  --quiet: light-dark(#526679, #91a4b4);
+  --hit: light-dark(#075c50, #94f4d7);
+  --button: light-dark(white, #0c211e);
+  --map: light-dark(#649890, #527c77);
+  --glow: light-dark(#6d9bc126, #3865ad24);
+  --shadow: light-dark(#18304525, #0007);
+  --sans: "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  padding-bottom: 64px;
+}
+
+@media (width <= 680px) {
+  .engineering {
+    padding-bottom: 34px;
+  }
+}
+
+@media (width >= 681px) and (width <= 1100px) {
+  .engineering.wrap {
+    width: 90%;
+  }
+}
+
+@media (width <= 360px) {
+  .engineering.wrap {
+    width: calc(100% - 32px);
+  }
+}
+
+:where(.engineering) {
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    word-break: normal;
+    text-wrap: wrap;
+    font-weight: 630;
+    letter-spacing: -0.025em;
+    line-height: 1.35;
+  }
+
+  button {
+    min-height: 0;
+  }
+
+  a,
+  button {
+    font: inherit;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  svg,
+  img,
+  video {
+    display: block;
+  }
+
+  .symbol {
+    display: block;
+    width: 19px;
+    height: 19px;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+    fill: none;
+    flex: none;
+  }
+
+  .back {
+    transform: rotate(180deg);
+  }
+
+  h1 {
+    font-size: clamp(42px, 4.65vw, 66px);
+    margin: 15px 0 17px;
+  }
+
+  &:lang(en) h1 {
+    font-size: clamp(38px, 4.65vw, 68px);
+    line-height: 1.1;
+    font-weight: 650;
+    letter-spacing: -0.055em;
+  }
+
+  h2 {
+    font-size: 25px;
+    letter-spacing: -0.03em;
+  }
+
+  h3 {
+    font-size: 21px;
+  }
+
+  button:hover,
+  a:hover {
+    color: var(--hit);
+  }
+
+  .filters button[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    height: 2px;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--accent);
+  }
+
+  .primary,
+  .action,
+  .eyebrow,
+  .toolbar,
+  .filters,
+  .views,
+  .d-head {
+    display: flex;
+    align-items: center;
+  }
+
+  .views button,
+  .close,
+  #motion {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    height: 44px;
+    color: var(--soft);
+    border-radius: 6px;
+  }
+
+  .toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 26px 0 19px;
+  }
+
+  .toolbar:has(.filters:not([hidden])) {
+    margin-inline: -6px -10px;
+  }
+
+  .filters {
+    gap: clamp(20px, 2vw, 30px);
+    flex-wrap: wrap;
+  }
+
+  /* Keep the shorter “All” label near the content edge within its 44px target. */
+  .filters:lang(en) {
+    margin-inline-start: -4px;
+  }
+
+  .filters button {
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--soft);
+    position: relative;
+  }
+
+  .filters button[aria-pressed="true"],
+  .views button[aria-pressed="true"] {
+    color: var(--accent);
+  }
+
+  .views {
+    margin-left: auto;
+  }
+
+  .collection-body {
+    overflow-anchor: none;
+    overflow: clip;
+    overflow-clip-margin: 14px;
+  }
+
+  @media (width <= 940px) {
+    h2 {
+      font-size: 22px;
+    }
+  }
+
+  @media (width <= 680px) {
+    .toolbar {
+      margin-block: 19px;
+    }
+
+    .filters button {
+      font-size: 14px;
+    }
+
+    h2 {
+      font-size: 21px;
+    }
+  }
+
+  @media (width <= 410px) {
+    .filters {
+      gap: 14px;
+    }
+  }
+
+  @media (width <= 360px) {
+    .filters {
+      gap: 8px;
+    }
+
+    .filters button {
+      font-size: 13px;
+      letter-spacing: -0.01em;
+    }
+  }
+
+  @media (forced-colors: active) {
+    button {
+      border: 1px solid ButtonText;
+    }
+
+    button[aria-pressed="true"] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+    }
+  }
+}

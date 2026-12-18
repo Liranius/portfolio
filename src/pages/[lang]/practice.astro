@@ -1,0 +1,202 @@
+---
+import SiteLayout from "../../components/SiteLayout.astro";
+import PracticeCase from "../../components/PracticeCase.astro";
+import PracticeEntry from "../../components/PracticeEntry.astro";
+import FieldTrial from "../../components/FieldTrial.astro";
+import { localizedPages, navigation, seriesPath } from "../../shell/routes";
+import tools from "../../shell/tools.json";
+import { statusLabel } from "../../articles/labels";
+import { readings } from "../../site/readings";
+import { library } from "../../site/library";
+import { blueprint, river } from "../../articles/covers";
+import { icon } from "../../articles/symbols";
+import { glyph } from "../../practice/glyph";
+import "../../articles/engineering.css";
+import "../../practice/edition.css";
+import "../../practice/tools.css";
+import "../../practice/labs.css";
+export function getStaticPaths() {
+  return localizedPages();
+}
+const { lang } = Astro.props;
+const en = lang === "en";
+const t = (zh: string, english: string) => (en ? english : zh);
+const words = navigation[lang];
+const { series, articles } = await library();
+const grouped = new Set(series.flatMap((s) => s.entries.map((e) => e.id)));
+const standalone = articles
+  .filter((a) => a.lang === lang && !grouped.has(a.id))
+  .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity));
+const links = readings(articles, lang);
+---
+
+<SiteLayout
+  {lang}
+  section="practice"
+  title={words.practice}
+  description={t(
+    "从具体项目中的问题出发，记录工程实验、技术判断，以及由此形成的工具与规范。",
+    "Technical writing, experiments, tools and standards from projects by Liranius.",
+  )}
+>
+  <div class="wrap engineering" data-practice>
+    <PracticeCase {en} />
+    <section id="collection" aria-labelledby="collection-title">
+      <div class="toolbar">
+        <h2 id="collection-title" class="sr">
+          {t("文章与工具", "Writing & tools")}
+        </h2>
+        <div class="filters" role="group" aria-label={t("内容分类", "Category")}>
+          {["all", "journal", "kit"].map((key, i) => (
+            <button data-kind={key} aria-pressed={i === 0}>
+              {[t("全部", "All"), words.articles, words.tools][i]}
+            </button>
+          ))}
+        </div>
+        <div class="views" role="group" aria-label={t("浏览方式", "View mode")}>
+          <button data-view="grid" aria-label={t("画廊视图", "Gallery view")} aria-pressed="true">
+            <Fragment set:html={icon("tiles")} />
+          </button>
+          <button data-view="list" aria-label={t("列表视图", "List view")} aria-pressed="false">
+            <Fragment set:html={icon("rows")} />
+          </button>
+        </div>
+      </div>
+      <div class="collection-body">
+        <div id="gallery" class="edition">
+          {series.length > 0 && (
+            <section class="shelf features" data-group="journal">
+              <h3 class="sr">{words.series}</h3>
+              <div class="shelf-items">
+                {series.map((s) => {
+                  const ordered = s.order === "manual";
+                  const count = s.entries.length;
+                  const deck = s.cover?.deck[lang];
+                  return (
+                    <article id={s.id} data-id={s.id}>
+                      <h4>
+                        <a
+                          class:list={["edition-cover", ordered ? "geometry" : "landscape"]}
+                          href={seriesPath(s.id, lang)}
+                        >
+                          <Fragment set:html={ordered ? blueprint() : river()} />
+                          <span class="cover-tag">
+                            <Fragment set:html={icon("book")} />
+                            {ordered ? t("系列专题", "Series") : t("专题手记", "Field notes")}
+                            <i></i>
+                            {t(count + " 篇", count + (ordered ? " essays" : " notes"))}
+                          </span>
+                          <span class="cover-title">{s.title[lang]}</span>
+                          {deck && <span class="cover-deck">{deck}</span>}
+                          <span class="cover-open">
+                            {ordered
+                              ? t("查看目录", "View contents")
+                              : t("浏览手记", "Explore notes")}
+                            <Fragment set:html={icon("arrow")} />
+                          </span>
+                        </a>
+                      </h4>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+          {standalone.length > 0 && (
+            <section class="shelf essays" data-group="journal">
+              <h3 class="shelf-title">
+                {series.length ? t("独立文章", "Standalone articles") : words.articles}
+              </h3>
+              <div class="shelf-items">
+                {standalone.map((a) => (
+                  <PracticeEntry
+                    {...a}
+                    tag={
+                      a.status === "published"
+                        ? (a.tag ?? words.articles)
+                        : [a.tag, statusLabel(a)].filter(Boolean).join(" · ")
+                    }
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+          <section class="shelf instruments" id="tools" data-group="kit">
+            <h3 class="shelf-title">{words.tools}</h3>
+            <div class="shelf-items">
+              {tools.map((p) => {
+                const href = `/${lang}/tools/${p.id}/`;
+                return p.modules ? (
+                  <article id={p.id} data-id={p.id} class="feature" tabindex="-1">
+                    <div>
+                      <h4>
+                        <a href={href}>
+                          <Fragment set:html={glyph(p.id, true)} />
+                          {p.name[lang]}
+                          <Fragment set:html={icon("arrow")} />
+                        </a>
+                        <span>{p.tag[lang]}</span>
+                      </h4>
+                      <p>{p.description[lang]}</p>
+                      <div class="modules">
+                        {p.modules.map((m) => (
+                          <a href={href + "#" + m.id}>
+                            {m.name[lang]}
+                            <Fragment set:html={icon("chevron")} />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                    <FieldTrial {en} />
+                  </article>
+                ) : (
+                  <PracticeEntry
+                    id={p.id}
+                    tool
+                    drawer={p.id !== "baselines"}
+                    href={p.id === "baselines" ? href : "#tool/" + p.id}
+                    title={p.name[lang]}
+                    tag={p.tag[lang]}
+                    description={p.description[lang]}
+                    note={p.note[lang]}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      </div>
+      <p class="sr" role="status"></p>
+    </section>
+    <dialog
+      class="tool-drawer"
+      id="detail"
+      aria-labelledby="project-title"
+      data-readings={JSON.stringify(links)}
+    >
+      <div class="d-head">
+        <div id="detail-heading">
+          <h2 id="project-title">
+            <Fragment set:html={icon("code")} />
+            <span data-title></span>
+            <span class="tool-badge"></span>
+          </h2>
+        </div>
+        <button class="close" aria-label={t("关闭", "Close")}>
+          <Fragment set:html={icon("close")} />
+        </button>
+      </div>
+      <div id="detail-body"></div>
+    </dialog>
+    <noscript>
+      <a href={`/${lang}/articles/`}>{t("全部文章", "All articles")}</a>
+    </noscript>
+  </div>
+  <script>
+    import { setupPractice } from "../../practice/index";
+    document.addEventListener("astro:page-load", () => {
+      const root = document.querySelector<HTMLElement>("[data-practice]");
+      if (root) setupPractice(root);
+    });
+  </script>
+</SiteLayout>

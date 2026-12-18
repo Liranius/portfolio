@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "astro/client"],
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    // Astro 的环境与生成声明仅在此处加载。框架适配代码本身仍使用 strict。
+    // TODO: 升级 Astro 或 TypeScript 时复验，声明冲突消失后移除此例外。
+    "skipLibCheck": true,
+    "tsBuildInfoFile": "./.cache/site.tsbuildinfo"
+  },
+  "include": [
+    ".astro/types.d.ts",
+    "astro.config.ts",
+    "src/**/*.astro",
+    "src/pages/**/*.ts",
+    "src/site/**/*",
+    "src/content.config.ts"
+  ]
+}

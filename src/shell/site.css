@@ -1,0 +1,635 @@
+:root {
+  color-scheme: light dark;
+  scrollbar-gutter: stable;
+
+  --paper: light-dark(#f8fafb, #0c1117);
+  --ink: light-dark(#13212d, #f1f6fa);
+  --muted: light-dark(#526679, #aab9c7);
+  --accent: light-dark(#006c58, #79e7c4);
+  --line: light-dark(#cdd9df, #293540);
+  --wash: light-dark(#ecf4f6, #141b24);
+  --selected: light-dark(#d9f1e9, #193633);
+  --mono: "Cascadia Mono", "SFMono-Regular", consolas, monospace;
+  --mast: 76px;
+
+  font:
+    16px/1.65 "Segoe UI",
+    "Noto Sans SC",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  scroll-padding-top: calc(var(--mast) + 16px);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+figure,
+blockquote,
+ol {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.25em;
+}
+
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  min-height: 44px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--selected);
+  color: var(--ink);
+}
+
+.skip {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  background: var(--paper);
+  padding: 0.7rem;
+  z-index: 5;
+}
+
+.skip:focus {
+  top: 0;
+}
+
+progress {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+}
+
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.23;
+  letter-spacing: -0.028em;
+  margin-top: 0.8rem;
+  text-wrap: balance;
+}
+
+h1:lang(zh) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+#main {
+  flex: 1;
+  min-width: 0;
+
+  /* Bound the page snapshot in WebKit without adding a scroll container. */
+  overflow: clip;
+}
+
+#main:focus {
+  outline: 0;
+}
+
+.sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.wrap {
+  width: min(1192px, 88%);
+  margin-inline: auto;
+}
+
+.mast {
+  position: sticky;
+  top: 0;
+  height: calc(var(--mast) + 1px);
+  z-index: 4;
+  background: color-mix(in srgb, var(--paper) 93%, transparent);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(22px) saturate(135%);
+}
+
+.mast a,
+.site-end a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.bar,
+.brand,
+.primary-nav,
+.primary-nav a,
+.utilities,
+.site-end,
+.query {
+  display: flex;
+  align-items: center;
+}
+
+.bar {
+  height: 100%;
+  gap: clamp(32px, 6vw, 92px);
+}
+
+.brand {
+  font: 700 23px/1 var(--mono);
+  letter-spacing: -1px;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.brand svg {
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+}
+
+.site-name {
+  font:
+    650 0.96em/1 "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.site-name + .wordmark {
+  font-size: 0.67em;
+  color: var(--muted);
+  letter-spacing: -0.025em;
+}
+
+.primary-nav {
+  align-self: stretch;
+  gap: clamp(24px, 3vw, 44px);
+}
+
+.primary-nav a {
+  height: 100%;
+  min-height: 44px;
+  justify-content: center;
+  font-size: 15px;
+  color: var(--muted);
+  font-weight: 500;
+  position: relative;
+  white-space: nowrap;
+}
+
+.primary-nav [aria-current] {
+  color: var(--ink);
+}
+
+.current-line {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--accent);
+}
+
+.utilities {
+  margin-left: auto;
+  gap: 3px;
+}
+
+.utilities button,
+.utilities > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  border-radius: 7px;
+}
+
+.utilities svg,
+.query svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.utilities [aria-pressed="true"] .moon,
+.utilities [aria-pressed="false"] .sun {
+  display: none;
+}
+
+.utilities [data-search] {
+  gap: 10px;
+  position: relative;
+  color: var(--muted);
+  margin-right: 12px;
+  padding-inline: 10px;
+}
+
+[data-search]::after {
+  content: "";
+  height: 20px;
+  width: 1px;
+  background: var(--line);
+  position: absolute;
+  right: -8px;
+}
+
+kbd,
+.query button {
+  font: 0.76rem var(--mono);
+  letter-spacing: -0.03em;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.18rem 0.4rem;
+}
+
+.site-end {
+  border-top: 1px solid var(--line);
+  padding-block: 25px 36px;
+  gap: clamp(20px, 4vw, 52px);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.colophon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1rem;
+  margin-right: auto;
+}
+
+.colophon span {
+  font-family: var(--mono);
+}
+
+.site-end a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+.finder {
+  width: min(620px, calc(100% - 32px));
+  padding: 0;
+  top: clamp(16px, 14dvh, 160px);
+  margin: 0 auto;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 28px 90px rgb(0 0 0/18%);
+  overflow: hidden;
+}
+
+.finder::backdrop {
+  background: rgb(5 14 23 / 50%);
+  backdrop-filter: blur(6px);
+}
+
+.query {
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.query input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  min-height: 44px;
+}
+
+.query input::placeholder {
+  color: var(--muted);
+}
+
+.query:focus-within {
+  border-color: var(--accent);
+}
+
+.query button {
+  min-width: 44px;
+  color: var(--muted);
+}
+
+.search-status {
+  color: var(--muted);
+  padding: 12px 20px 6px;
+  font-size: 0.85rem;
+}
+
+.retry-search {
+  padding: 0 20px;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.recovery {
+  position: fixed;
+  inset: auto 0 max(14px, env(safe-area-inset-bottom));
+  width: min(92%, 40rem);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  z-index: 6;
+  padding: 10px 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  box-shadow: 0 8px 32px #0002;
+  border-radius: 8px;
+}
+
+.recovery p {
+  flex: 1 1 13rem;
+  font-size: 0.94rem;
+}
+
+.recovery button {
+  color: var(--accent);
+  min-width: 44px;
+}
+
+.recovery [data-dismiss] {
+  font-size: 1.4rem;
+}
+
+#matches {
+  max-height: min(52dvh, 432px);
+  overflow: auto;
+  padding: 6px 10px 12px;
+  overscroll-behavior: contain;
+}
+
+#matches [role="option"] {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 8px;
+  padding: 12px;
+  line-height: 1.5;
+  align-items: baseline;
+  border-radius: 8px;
+}
+
+#matches small {
+  font: 0.78rem var(--mono);
+  color: var(--muted);
+}
+
+#matches [aria-selected="true"] {
+  background: var(--selected);
+  color: var(--accent);
+}
+
+#matches [aria-selected="true"] small {
+  color: inherit;
+}
+
+.primary-nav a:hover,
+.site-end a:hover,
+.site-end button:hover {
+  color: var(--accent);
+}
+
+.utilities button:hover,
+.utilities > a:hover {
+  background: var(--wash);
+  color: var(--accent);
+}
+
+@media (width <= 1050px) {
+  .bar {
+    gap: clamp(18px, 4vw, 42px);
+  }
+
+  .utilities kbd,
+  .site-name + .wordmark {
+    display: none;
+  }
+
+  .utilities [data-search] {
+    padding: 0;
+    margin: 0;
+  }
+
+  [data-search]::after {
+    display: none;
+  }
+
+  .utilities {
+    gap: 0;
+  }
+}
+
+@media (width <= 940px) {
+  :root {
+    --mast: 68px;
+  }
+
+  .brand {
+    font-size: 20px;
+    gap: 7px;
+  }
+
+  .primary-nav {
+    gap: 20px;
+  }
+
+  .primary-nav a {
+    font-size: 0.9rem;
+  }
+
+  .bar {
+    width: calc(100% - 40px);
+    gap: 18px;
+  }
+}
+
+@media (width <= 760px) and (width > 680px) {
+  .brand {
+    font-size: 17px;
+  }
+
+  .primary-nav {
+    gap: 14px;
+  }
+
+  .bar {
+    gap: 14px;
+  }
+}
+
+@media (width <= 680px) {
+  :root {
+    --mast: 104px;
+
+    scrollbar-gutter: auto;
+  }
+
+  .wrap {
+    width: calc(100% - 40px);
+  }
+
+  .bar {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 56px 48px;
+    gap: 0;
+  }
+
+  .primary-nav {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-content: space-around;
+    gap: 0;
+  }
+
+  .primary-nav a {
+    min-width: 52px;
+    font-size: 15px;
+  }
+
+  .utilities {
+    justify-self: end;
+    margin-right: -10px;
+  }
+
+  .brand {
+    font-size: 19px;
+  }
+
+  .brand svg {
+    width: 27px;
+    height: 27px;
+  }
+
+  .site-end {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 8px;
+    padding-block: 15px 26px;
+    font-size: 0.8125rem;
+  }
+
+  .site-end button {
+    grid-row: 2;
+    grid-column: 1/-1;
+    text-align: left;
+  }
+
+  #matches [role="option"] {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .query {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+}
+
+@media (width <= 440px) {
+  .bar:has(.outline) .brand {
+    font-size: 17px;
+  }
+}
+
+@media (width <= 370px) {
+  .brand {
+    font-size: 17px;
+    gap: 5px;
+  }
+
+  .bar:has(.outline) .brand .wordmark {
+    display: none;
+  }
+
+  .bar {
+    width: calc(100% - 28px);
+  }
+}
+
+/* Let the swap finish without motion. Calling skipTransition during the DOM
+   update can crash WebKit on successive navigations. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

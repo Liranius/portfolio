@@ -1,0 +1,58 @@
+---
+import { worksFor } from "../site/works";
+import SiteLayout from "./SiteLayout.astro";
+import { App } from "../App";
+import type { Locale } from "../shell/routes";
+import { getImage } from "astro:assets";
+import { coverImages, heroScreens } from "../work/catalog";
+import "../work/work.css";
+import "../work/hero.css";
+import "../work/gallery.css";
+import "../work/detail.css";
+
+interface Props {
+  lang: Locale;
+  detect?: boolean;
+}
+const { lang, detect } = Astro.props;
+const en = lang === "en";
+const items = await worksFor(lang);
+// Keep the originals for the viewer. The gallery and the orbit share optimized screens.
+const thumbnails = new Map(
+  await Promise.all(
+    [...heroScreens, ...coverImages].map(async (src) => {
+      const hero = heroScreens.includes(src);
+      const width = Math.min(src.width, src.width > src.height ? 960 : hero ? 440 : 600);
+      const image = await getImage({ src, width, format: "webp", quality: hero ? 90 : 85 });
+      return [src.src, image.src] as const;
+    }),
+  ),
+);
+const thumb = (url: string) => thumbnails.get(url) ?? url;
+for (const { feature, cover } of items) {
+  if ("wide" in cover) {
+    cover.wide = thumb(cover.wide);
+    cover.narrow = thumb(cover.narrow);
+  } else {
+    cover.tracking = thumb(cover.tracking);
+    cover.dashboard = thumb(cover.dashboard);
+  }
+  if (!feature) continue;
+  feature.wide = thumb(feature.wide);
+  feature.narrow = thumb(feature.narrow);
+}
+---
+
+<SiteLayout
+  {lang}
+  section="work"
+  title={en ? "Work" : "作品集"}
+  description={
+    en
+      ? "Games and tools by Liranius, including FinEvent, Bubble Star and Smart Cooking."
+      : "Liranius 开发的游戏与工具，包括财事、气泡星星和 Smart Cooking。"
+  }
+  {detect}
+>
+  <App client:load {lang} {items} />
+</SiteLayout>

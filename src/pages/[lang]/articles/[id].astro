@@ -1,0 +1,109 @@
+---
+import { getEntry, render } from "astro:content";
+import { seriesPath, seriesArticles } from "../../../articles/catalog";
+import { statusLabel } from "../../../articles/labels";
+import tools from "../../../shell/tools.json";
+import ReadingLayout from "../../../components/ReadingLayout.astro";
+import { library } from "../../../site/library";
+
+export async function getStaticPaths() {
+  const catalog = await library();
+  return catalog.articles.map((article) => {
+    const { lang, id } = article;
+    const series = catalog.series.find((group) => group.entries.some((item) => item.id === id));
+    const contents = series ? seriesArticles(catalog, series, lang) : [];
+    const linked = catalog.articles.find((a) => a.id === article.related && a.lang === lang);
+    const pos = contents.findIndex((item) => item.id === id);
+    return {
+      params: { lang, id },
+      props: {
+        article,
+        series,
+        previous: series?.order === "manual" ? contents[pos - 1] : undefined,
+        next: series?.order === "manual" ? contents[pos + 1] : linked,
+      },
+    };
+  });
+}
+
+const { article, series, previous, next } = Astro.props;
+const { lang, title, description, sections, id } = article;
+const entry = await getEntry("articles", article.source);
+if (!entry) throw Error(`Missing article: ${article.source}`);
+const { Content } = await render(entry);
+const en = lang === "en";
+const back = series ? seriesPath(series.id, lang) : `/${lang}/practice/`;
+const target = article.related;
+const parent = tools.find((t) => t.id === target || t.modules?.some((m) => m.id === target));
+const part = parent?.modules?.find((m) => m.id === target);
+const resource = parent && {
+  label: (part ?? parent).name[lang],
+  href:
+    parent.modules || parent.id === "baselines"
+      ? "/" + lang + "/tools/" + parent.id + "/" + (part ? "#" + part.id : "")
+      : "/" + lang + "/practice/#tool/" + parent.id,
+};
+const group = series ? series.title[lang] : en ? "Engineering" : "工程实践";
+const toc = en ? "Contents" : "本文目录";
+---
+
+<ReadingLayout {lang} {title} {description} isArticle>
+  <div class="reading" data-reader={id} data-parent={series?.id}>
+    <aside class="rail">
+      <a class="back" href={back}>
+        ← {group}
+      </a>
+      <button hidden data-share>
+        {en ? "Copy link" : "复制链接"}
+      </button>
+    </aside>
+    {sections.length > 0 && (
+      <nav class="outline" aria-label={toc}>
+        <button
+          hidden
+          aria-expanded="false"
+          aria-controls="section-list"
+          aria-label={toc}
+          title={toc}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5h13M8 12h13M8 19h13M3 5h.8M3 12h.8M3 19h.8" />
+          </svg>
+        </button>
+        <div id="section-list">
+          <b>{toc}</b>
+          {sections.map((s) => (
+            <a href={`#${s.key}`}>{s.name}</a>
+          ))}
+        </div>
+      </nav>
+    )}
+    <article class="prose">
+      <div class="kicker">Liranius / {statusLabel(article)}</div>
+      <h1>{title}</h1>
+      <p class="lead">{description}</p>
+      <Content />
+      {resource && (
+        <a class="related-resource" href={resource.href}>
+          {en ? "Related tool · " : "相关工具 · "}
+          {resource.label} →
+        </a>
+      )}
+      <nav class="end-links" aria-label={en ? "Continue reading" : "继续阅读"}>
+        {previous && <a href={previous.href}>← {previous.title}</a>}
+        {!previous && <a href={back}>← {group}</a>}
+        {next && <a href={next.href}>{next.title} →</a>}
+      </nav>
+    </article>
+  </div>
+  <dialog class="zoom" aria-label={en ? "Enlarged diagram" : "图示放大"}>
+    <button aria-label={en ? "Close" : "关闭"}>×</button>
+    <div></div>
+  </dialog>
+  <script>
+    import { setupReader } from "../../../articles/reader";
+    document.addEventListener("astro:page-load", () => {
+      if (document.querySelector("[data-reader]")) setupReader();
+    });
+  </script>
+</ReadingLayout>

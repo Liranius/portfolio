@@ -1,0 +1,143 @@
+---
+import { locales, seriesArticles } from "../../../articles/catalog";
+import { library } from "../../../site/library";
+import SiteLayout from "../../../components/SiteLayout.astro";
+import FolioBar from "../../../components/FolioBar.astro";
+import { blueprint, river } from "../../../articles/covers";
+import { icon } from "../../../articles/symbols";
+
+export async function getStaticPaths() {
+  const catalog = await library();
+  return catalog.series.flatMap((series) =>
+    locales.map((lang) => ({
+      params: { lang, series: series.id },
+      props: { lang, series, articles: seriesArticles(catalog, series, lang) },
+    })),
+  );
+}
+const { lang, series, articles } = Astro.props;
+const en = lang === "en";
+const t = (zh: string, english: string) => (en ? english : zh);
+const title = series.title[lang];
+const ordered = series.order === "manual";
+const List = ordered ? "ol" : "ul";
+const headline = (series.cover?.headline ?? series.cover?.deck)?.[lang];
+const intro = series.cover?.intro[lang] ?? articles[0].description;
+const sample = articles.find((a) => a.status === "sample");
+const first = ordered && sample ? sample : articles[0];
+const start = ordered
+  ? articles[0]
+  : (articles.find((a) => a.id === series.cover?.origin) ?? articles.at(-1)!);
+const count = articles.length;
+const label =
+  ordered && sample
+    ? t("阅读样文", "Read sample")
+    : ordered
+      ? t("开始阅读", "Start reading")
+      : t("最近的手记", "Latest note");
+---
+
+<SiteLayout {lang} title={title} section="practice" description={intro}>
+  <div class="engineering wrap" id="publication">
+    <div class:list={["folios", ordered ? "manual" : "river-notes"]} data-series={series.id}>
+      <FolioBar {lang} />
+      <section class="frontispiece" aria-labelledby="series-title">
+        <Fragment set:html={ordered ? blueprint() : river()} />
+        <div class="jacket-text">
+          <div class="series-overline">
+            <Fragment set:html={icon("book")} />
+            {ordered ? t("系列专题", "Series") : t("探索手记", "Field notes")}
+            <span>·</span>
+            {t(count + " 篇", count + (ordered ? " essays" : " notes"))}
+            {!ordered && <span class="cadence">·　{t("不定期更新", "Occasional updates")}</span>}
+          </div>
+          <h1 id="series-title">{title}</h1>
+          {headline && <p class="deck">{headline}</p>}
+          <p>{intro}</p>
+          <div class="jacket-links">
+            <a class="start-reading" href={first.href}>
+              <span>{label}</span>
+              <Fragment set:html={icon("arrow")} />
+            </a>
+            {first !== start && (
+              <a class="from-start" href={start.href}>
+                <span>
+                  {ordered ? t("从序言开始", "Introduction") : t("从起点读起", "Origin story")}
+                </span>
+                <Fragment set:html={icon("chevron")} />
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
+      <section class="index-section" aria-labelledby="contents-heading">
+        <div class="index-bar">
+          <h2 id="contents-heading">
+            {ordered ? t("专题目录", "Contents") : t("手记索引", "Notebook")}
+          </h2>
+          <span>
+            {ordered
+              ? t("建议按顺序阅读", "Read in sequence")
+              : t("按实践月份排列 · 可任意选读", "By project month · Read in any order")}
+          </span>
+        </div>
+        <List class="chapter-links">
+          {articles.map((a, i) => (
+            <li>
+              <a href={a.href} data-chapter={a.id} data-status={a.status}>
+                <span class="index-key">
+                  {ordered ? (
+                    <span class="step-no">{String(i + 1).padStart(2, "0")}</span>
+                  ) : a.date ? (
+                    <time datetime={a.date}>{a.date.replaceAll("-", ".")}</time>
+                  ) : (
+                    <span>—</span>
+                  )}
+                  <span>{a.tag}</span>
+                </span>
+                <span class="index-summary">
+                  <strong>
+                    {a.title}
+                    {a.status === "sample" && <small>{t("完整样文", "Full sample")}</small>}
+                  </strong>
+                  <span>{a.description}</span>
+                </span>
+                <Fragment set:html={icon("arrow")} />
+              </a>
+            </li>
+          ))}
+        </List>
+      </section>
+    </div>
+  </div>
+  <script>
+    document.addEventListener("astro:page-load", () => {
+      const root = document.querySelector<HTMLElement>("[data-series]");
+      if (!root) return;
+      let id: string | null;
+      try {
+        id = sessionStorage.getItem("stack.last." + root.dataset.series);
+      } catch {
+        return;
+      }
+      const link = Array.from(root.querySelectorAll<HTMLAnchorElement>("[data-chapter]")).find(
+        (a) => a.dataset.chapter === id,
+      );
+      if (!link) return;
+      const en = document.documentElement.lang === "en";
+      const main = root.querySelector<HTMLAnchorElement>(".start-reading")!;
+      const secondary = root.querySelector<HTMLAnchorElement>(".from-start");
+      if (secondary?.href === link.href) {
+        secondary.href = main.href;
+        secondary.querySelector("span")!.textContent = main.querySelector("span")!.textContent;
+      }
+      main.href = link.href;
+      main.querySelector("span")!.textContent = en ? "Continue reading" : "继续阅读";
+      link.classList.add("last-read");
+      const title = link.querySelector("strong")!;
+      const badge = title.querySelector("small") ?? document.createElement("small");
+      badge.textContent = en ? "Last read" : "上次阅读";
+      title.append(badge);
+    });
+  </script>
+</SiteLayout>

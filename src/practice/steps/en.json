@@ -1,0 +1,98 @@
+[
+  {
+    "name": "Practice",
+    "body": "An AI agent is integrating an API that charges per call. Elsewhere in the codebase, requests that time out get zero, one or five retries. Which policy fits this API?",
+    "action": "Ask why",
+    "question": "Three policies, three questions",
+    "options": [
+      {
+        "label": "0 retries",
+        "title": "What if the first call succeeded?",
+        "detail": "A timeout means the client didn’t get a response in time. If the server already processed the request, could sending it again charge the customer twice?"
+      },
+      {
+        "label": "1 retry",
+        "title": "What makes a second attempt safe?",
+        "detail": "Does the server recognize duplicate requests, or does the client filter them out? Does the new API offer the same protection?"
+      },
+      {
+        "label": "5 retries",
+        "title": "Why five?",
+        "detail": "Did the team base the limit on recovery time, how long users could wait, or a library default? A loop counter alone can’t tell us."
+      }
+    ],
+    "note": "Example scenario · All three policies have a precedent. To pick one, the agent needs to find out what made each one appropriate."
+  },
+  {
+    "name": "Reflection",
+    "body": "As a conversation becomes a plan and then a Git commit, the details get clearer but the reasoning fades. Can we trace a line of code back to the decision behind it?",
+    "action": "Trace the decision",
+    "question": "Following the trail back",
+    "options": [
+      {
+        "label": "Commit",
+        "title": "What changed here?",
+        "detail": "Git can pinpoint the commit that deleted a line. The diff may say little about what changed in the world to make that line obsolete."
+      },
+      {
+        "label": "Plan",
+        "title": "What did we intend to build?",
+        "detail": "The implementation plan describes the approach we chose. Which other options did we consider, and why did we rule them out?"
+      },
+      {
+        "label": "Chat",
+        "title": "What changed our minds?",
+        "detail": "A single comment in a discussion can change the whole design. How can we connect that comment to the code so the next person can find it?"
+      }
+    ],
+    "note": "I want someone editing a file to be able to find the decision behind it, see when it applies and follow how it changed over time."
+  },
+  {
+    "name": "Method",
+    "body": "I connected Basic Memory and Git to the agent harness so the AI updates decision records as the code changes. A reusable Skill brings the same setup to other projects.",
+    "action": "Back to the API",
+    "question": "Tracing decisions as we work",
+    "options": [
+      {
+        "label": "Record",
+        "title": "Connect decisions to code",
+        "detail": "Basic Memory keeps decisions and their rationale in the repository. Each record cites the source files, tests or specifications that let us find it again when a file changes."
+      },
+      {
+        "label": "Review",
+        "title": "Use a code change to trigger a review",
+        "detail": "At the end of a task, knowledge:check matches Git changes to related notes. The agent checks what really changed. If a new decision replaces an old one, it links the two and preserves the history."
+      },
+      {
+        "label": "Reuse",
+        "title": "Bring the workflow to another project",
+        "detail": "After testing the approach in a baseline project, I packaged the setup as the basic-memory-setup Skill. The agent adapts it to each repository’s layout, tools and commands, then verifies the result."
+      }
+    ],
+    "note": "The harness combines repository instructions, Skills and checks. Together they tell the agent when to look up decisions and when to review changes, without a reminder on every task."
+  },
+  {
+    "name": "Practice · The decision",
+    "body": "The agent traces one retry to an idempotency guarantee and five to free status checks. The new API charges per call and offers no such guarantee, so the agent chooses no automatic retries.",
+    "action": "Start over",
+    "question": "Which policy fits?",
+    "options": [
+      {
+        "label": "0 retries",
+        "title": "Avoid a second charge",
+        "detail": "The agent finds that another integration stopped retrying to prevent duplicate charges. The new API’s documentation confirms the same risk. The server may have charged the customer even if the client timed out."
+      },
+      {
+        "label": "1 retry",
+        "title": "One retry depends on deduplication",
+        "detail": "The commit points to an agreement with the provider. Resending a request with the same idempotency key incurs just one charge. The new API offers no such guarantee, so even one retry carries a risk."
+      },
+      {
+        "label": "5 retries",
+        "title": "Five retries were for status checks",
+        "detail": "The original calls were free, read-only status checks. The team chose five attempts after a timeout based on recovery time and the polling interval. Each new API call could incur another charge."
+      }
+    ],
+    "note": "Example scenario · The agent links its reasoning to the new code. If the provider adds deduplication later, maintainers can revisit the retry policy with that context."
+  }
+]

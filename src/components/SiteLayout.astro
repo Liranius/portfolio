@@ -1,0 +1,217 @@
+---
+import { ClientRouter } from "astro:transitions";
+import {
+  navigation,
+  sections,
+  sectionPath,
+  localizedPath,
+  type Locale,
+  type Section,
+} from "../shell/routes";
+import LanguageEntry from "./LanguageEntry.astro";
+import "../shell/site.css";
+interface Props {
+  lang: Locale;
+  section: Section | "credits";
+  title: string;
+  description: string;
+  isArticle?: boolean;
+  detect?: boolean;
+}
+const { lang, section, title, description, isArticle = false, detect = false } = Astro.props;
+const en = lang === "en";
+const words = navigation[lang];
+const other = en ? "zh" : "en";
+const path = detect ? sectionPath(lang, "work") : Astro.url.pathname;
+const alternate = localizedPath(path, other);
+const fullTitle = `${title} · ${words.brand}`;
+const href = (pathname: string) => (Astro.site ? new URL(pathname, Astro.site).href : pathname);
+const canonical = href(path);
+---
+
+<!doctype html>
+<html lang={en ? "en" : "zh-CN"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {process.env.PORTFOLIO_EDITORIAL === "1" && <meta name="robots" content="noindex" />}
+    <meta name="author" content="Liranius" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="zh-CN" href={href(localizedPath(path, "zh"))} />
+    <link rel="alternate" hreflang="en" href={href(localizedPath(path, "en"))} />
+    {section === "work" && <link rel="alternate" hreflang="x-default" href={href("/")} />}
+    {path === `/${lang}/articles/` && (
+      <link rel="alternate" hreflang="x-default" href={href("/articles/")} />
+    )}
+    <meta property="og:type" content={isArticle ? "article" : "website"} />
+    <meta property="og:site_name" content={words.brand} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content={en ? "en_US" : "zh_CN"} />
+    <meta property="og:locale:alternate" content={en ? "zh_CN" : "en_US"} />
+    {Astro.site && <meta property="og:url" content={canonical} />}
+    {detect && <LanguageEntry path="/" />}
+    <script is:inline>
+      document.addEventListener("astro:hydration-error", (event) => {
+        event.target.setAttribute("data-hydration-failed", "");
+      });
+      try {
+        const mode = localStorage.getItem("stack.theme");
+        if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
+      } catch {}
+    </script>
+    <ClientRouter fallback="swap" />
+  </head>
+  <body data-section={section}>
+    <a class="skip" href="#main">
+      {en ? "Skip to content" : "跳到正文"}
+    </a>
+    <header class="mast" transition:name="site-header" transition:animate="none">
+      <div class="wrap bar">
+        <a
+          class="brand"
+          href={sectionPath(lang, "work")}
+          aria-label={en ? "Stackroom · Work" : "栈间 · 作品"}
+        >
+          <svg
+            viewBox="0 0 36 36"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 11 18 3l15 8-15 8z" fill="currentColor" fill-opacity=".14" />
+            <path d="m3 18 15 8 15-8M3 25l15 8 15-8" />
+            <path d="m13 10 5-2.7 5 2.7-5 2.7z" fill="currentColor" stroke="none" />
+          </svg>
+          {!en && <span class="site-name">栈间</span>}
+          <span class="wordmark" lang="en">
+            Stackroom
+          </span>
+        </a>
+        <nav class="primary-nav" aria-label={en ? "Main navigation" : "主导航"}>
+          {sections.map((key) => (
+            <a href={sectionPath(lang, key)} aria-current={key === section ? "page" : undefined}>
+              {words[key]}
+              {key === section && (
+                <span class="current-line" aria-hidden="true" transition:name="current-tab" />
+              )}
+            </a>
+          ))}
+        </nav>
+        <div class="utilities">
+          <button
+            hidden
+            data-search
+            aria-label={en ? "Search" : "搜索"}
+            aria-keyshortcuts="Control+k Meta+k"
+            aria-haspopup="dialog"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.8" />
+              <path d="m16 16 5 5" />
+            </svg>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <a
+            data-switch-lang={other}
+            lang={other}
+            hreflang={other}
+            href={alternate}
+            aria-label={en ? "切换至中文" : "Switch to English"}
+          >
+            {en ? "中文" : "EN"}
+          </a>
+          <button hidden data-theme-control aria-label={en ? "Dark mode" : "深色模式"}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="sun">
+              <circle cx="12" cy="12" r="4.2" />
+              <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="moon">
+              <path d="M20.8 14.2A9.3 9.3 0 0 1 9.8 3.1a9.3 9.3 0 1 0 11 11.1Z" />
+            </svg>
+          </button>
+          <a
+            href="https://github.com/Liranius"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={
+              en ? "Liranius on GitHub (opens in new tab)" : "Liranius 的 GitHub 主页（新标签页）"
+            }
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                fill="currentColor"
+                stroke="none"
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+              />
+            </svg>
+          </a>
+        </div>
+      </div>
+      {isArticle && (
+        <progress
+          hidden
+          aria-label={en ? "Reading progress" : "阅读进度"}
+          value="0"
+          max="1"
+        ></progress>
+      )}
+    </header>
+    <main id="main" tabindex="-1" transition:name="page-content" transition:animate="fade">
+      <slot />
+    </main>
+    <footer class="wrap site-end">
+      <div class="colophon">
+        <span>© Liranius</span>
+        <a href={`/${lang}/credits/`} aria-current={section === "credits" ? "page" : undefined}>
+          {en ? "Credits" : "来源与许可"}
+        </a>
+      </div>
+      <button hidden data-defaults>
+        {en ? "Use browser language and system theme" : "跟随浏览器语言和系统主题"}
+      </button>
+      <a href="#main">{en ? "Back to top" : "回到顶部"} ↑</a>
+    </footer>
+    <dialog class="finder" aria-label={en ? "Search Stackroom" : "搜索栈间"}>
+      <div class="query">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.8" />
+          <path d="m16 16 5 5" />
+        </svg>
+        <input
+          type="search"
+          role="combobox"
+          aria-label={en ? "Search" : "搜索"}
+          placeholder={en ? "Search work, articles and tools" : "搜索作品、文章与工具"}
+          aria-controls="matches"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          autocomplete="off"
+        />
+        <button aria-label={en ? "Close" : "关闭"}>Esc</button>
+      </div>
+      <p class="search-status" role="status"></p>
+      <button type="button" class="retry-search" hidden>
+        {en ? "Retry search" : "重新搜索"}
+      </button>
+      <div hidden id="matches" role="listbox" aria-label={en ? "Results" : "搜索结果"}></div>
+    </dialog>
+    <aside hidden class="recovery" aria-label={en ? "Navigation help" : "导航提示"}>
+      <p role="status"></p>
+      <button type="button" data-resume></button>
+      <button type="button" data-dismiss aria-label={en ? "Dismiss" : "关闭提示"}>
+        ×
+      </button>
+    </aside>
+    <div class="sr" role="status" data-notice></div>
+    <script>
+      import "../site/navigation";
+    </script>
+  </body>
+</html>

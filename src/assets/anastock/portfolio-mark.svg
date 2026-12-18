@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>AnaStock</title>
+  <rect width="64" height="64" rx="15" fill="#102A32" />
+  <g stroke-linecap="round" stroke-width="3">
+    <path d="M17 27v23m30-32v22" stroke="#73E2CC" />
+    <path d="M32 13v31" stroke="#FF9384" />
+  </g>
+  <rect x="12" y="32" width="10" height="13" rx="2" fill="#73E2CC" />
+  <rect x="27" y="19" width="10" height="18" rx="2" fill="#FF9384" />
+  <rect x="42" y="23" width="10" height="11" rx="2" fill="#73E2CC" />
+</svg>

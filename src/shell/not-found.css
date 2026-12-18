@@ -1,0 +1,108 @@
+html:lang(zh) [data-copy="en"],
+html:lang(en) [data-copy="zh"] {
+  display: none;
+}
+
+.lost-bar,
+.lost-bar div,
+.lost nav {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.lost-bar {
+  justify-content: space-between;
+  min-height: var(--mast);
+  border-bottom: 1px solid var(--line);
+  gap: 6px;
+}
+
+.lost-bar .brand {
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.lost-bar button,
+[data-back] {
+  color: var(--muted);
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.lost-bar button[aria-pressed="true"],
+.lost-bar button:hover {
+  color: var(--accent);
+}
+
+.lost {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7%;
+  align-items: center;
+  flex: 1;
+  padding: 4rem 0 min(18vh, 10rem);
+}
+
+.lost svg {
+  width: 100%;
+  color: var(--accent);
+}
+
+.lost h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 3.6vw, 3.6rem);
+}
+
+.lost p {
+  margin: 0.8rem 0 1.4rem;
+  color: var(--muted);
+}
+
+.lost nav {
+  gap: 0 1.35rem;
+}
+
+.lost nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.35rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lost nav a:hover {
+  text-decoration: underline;
+}
+
+[data-back] {
+  margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lost:has(a:is(:hover, :focus-visible)) .trace {
+    animation: route 1.2s linear infinite;
+  }
+}
+
+@keyframes route {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+
+@media (width <= 780px) {
+  .lost {
+    grid-template-columns: 100%;
+    align-content: center;
+    gap: 2rem;
+    max-width: 29rem;
+    padding: 2rem 0 4rem;
+  }
+
+  .lost-bar div {
+    gap: 0.7rem;
+  }
+}

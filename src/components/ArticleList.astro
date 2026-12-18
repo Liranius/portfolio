@@ -1,0 +1,36 @@
+---
+import type { Article } from "../articles/catalog";
+import { statusLabel } from "../articles/labels";
+interface Props {
+  articles: (Article & { date?: string })[];
+}
+const { articles } = Astro.props;
+---
+
+<ol class="entries">
+  {articles.map((item, index) => (
+    <li>
+      <a href={item.href}>
+        <span class="serial" aria-hidden="true">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <span>
+          <small>
+            {statusLabel(item)}
+            {item.date && (
+              <>
+                {" "}
+                · <time datetime={item.date}>{item.date}</time>
+              </>
+            )}
+          </small>
+          <strong>{item.title}</strong>
+          <span class="summary">{item.description}</span>
+        </span>
+        <span class="arr" aria-hidden="true">
+          ↗
+        </span>
+      </a>
+    </li>
+  ))}
+</ol>

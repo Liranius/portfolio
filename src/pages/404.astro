@@ -1,0 +1,147 @@
+---
+import { locales, navigation, sectionPath, sections } from "../shell/routes";
+import "../shell/site.css";
+import "../shell/not-found.css";
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>404 · 栈间 / Stackroom</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const path = location.pathname.match(/^\/(zh|en)(?:\/|$)/)?.[1];
+        let lang = /^zh(?:-|$)/i.test(navigator.language) ? "zh" : "en";
+        try {
+          const stored = localStorage.getItem("stack.lang");
+          if (stored === "zh" || stored === "en") lang = stored;
+          const theme = localStorage.getItem("stack.theme");
+          if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+        } catch {}
+        root.lang = (path || lang) === "zh" ? "zh-CN" : "en";
+      })();
+    </script>
+  </head>
+  <body data-not-found>
+    <header class="wrap lost-bar">
+      {locales.map((lang) => (
+        <a class="brand" data-copy={lang} href={sectionPath(lang, "work")}>
+          <img width="32" height="32" src="/mark.svg" alt="" />
+          {navigation[lang].brand}
+        </a>
+      ))}
+      <div>
+        <button hidden data-language></button>
+        <button hidden data-color aria-pressed="false"></button>
+      </div>
+    </header>
+    <main class="wrap lost">
+      <svg viewBox="0 0 440 222" fill="none" aria-hidden="true">
+        <defs>
+          <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+            <circle cx="7" cy="7" r="1.2" fill="currentColor" opacity=".26" />
+          </pattern>
+        </defs>
+        <path fill="url(#dots)" d="M0 0h440v222H0z" />
+        <g stroke="currentColor" stroke-width="2">
+          <path d="M7 189h70l26-26h217l26 26h46m-157-140 28-28h144" opacity=".36" />
+          <path d="M21 175h49l26-26h230l26 26h69" stroke-dasharray="5 6" class="trace" />
+          <circle cx="14" cy="175" r="6" />
+          <circle cx="427" cy="175" r="6" />
+        </g>
+        <g stroke="currentColor" stroke-width="12" stroke-linejoin="bevel">
+          <path d="M103 43 52 113h96m-26-43v80m224-107-51 70h96m-26-43v80" />
+          <rect x="183" y="47" rx="33" width="74" height="99" />
+          <path d="m201 125 38-57" stroke-width="5" />
+        </g>
+        <circle
+          cx="217"
+          cy="149"
+          r="7"
+          fill="var(--paper)"
+          stroke="currentColor"
+          stroke-width="3"
+        />
+      </svg>
+      <div>
+        <h1>
+          {locales.map((lang) => (
+            <span data-copy={lang}>{lang === "zh" ? "找不到这个页面" : "Page not found"}</span>
+          ))}
+        </h1>
+        {locales.map((lang) => (
+          <div data-copy={lang}>
+            <p>
+              {lang === "zh"
+                ? "链接可能已失效。换个入口，继续浏览。"
+                : "This link may be out of date. Pick a section to keep exploring."}
+            </p>
+            <nav aria-label={lang === "zh" ? "站内导航" : "Site navigation"}>
+              {sections.map((k) => (
+                <a href={sectionPath(lang, k)}>
+                  {navigation[lang][k]} <span aria-hidden="true">↗</span>
+                </a>
+              ))}
+            </nav>
+          </div>
+        ))}
+        <button hidden data-back></button>
+        <noscript>
+          <a href="/en/" lang="en">
+            Page not found · Browse in English →
+          </a>
+        </noscript>
+      </div>
+    </main>
+    <script>
+      const root = document.documentElement;
+      const language = document.querySelector<HTMLButtonElement>("[data-language]")!;
+      const color = document.querySelector<HTMLButtonElement>("[data-color]")!;
+      const back = document.querySelector<HTMLButtonElement>("[data-back]")!;
+      const system = matchMedia("(prefers-color-scheme:dark)");
+      const dark = () => (root.dataset.theme ? root.dataset.theme === "dark" : system.matches);
+      function reflect() {
+        const en = root.lang === "en";
+        document.title = en ? "404 · Page not found · Stackroom" : "404 · 找不到这个页面 · 栈间";
+        language.textContent = en ? "中文" : "EN";
+        language.lang = en ? "zh" : "en";
+        language.setAttribute("aria-label", en ? "切换至中文" : "Switch to English");
+        color.textContent = en ? "Dark mode" : "深色模式";
+        color.setAttribute("aria-pressed", String(dark()));
+        back.textContent = en ? "← Go back" : "← 返回上一页";
+      }
+      function save(key: string, value: string) {
+        try {
+          localStorage.setItem(key, value);
+        } catch {
+          /* Preferences still apply to this page. */
+        }
+        reflect();
+      }
+      language.onclick = () => {
+        root.lang = root.lang === "en" ? "zh-CN" : "en";
+        save("stack.lang", root.lang === "en" ? "en" : "zh");
+      };
+      color.onclick = () => {
+        root.dataset.theme = dark() ? "light" : "dark";
+        save("stack.theme", root.dataset.theme);
+      };
+      system.addEventListener("change", reflect);
+      if (
+        history.length > 1 &&
+        document.referrer &&
+        new URL(document.referrer).origin === location.origin
+      ) {
+        back.hidden = false;
+        back.onclick = () => history.back();
+      }
+      reflect();
+      language.hidden = color.hidden = false;
+    </script>
+  </body>
+</html>

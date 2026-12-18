@@ -1,0 +1,40 @@
+{
+  "checks": [
+    ["TypeScript", "TS2322"],
+    ["ESLint", "playwright/no-focused-test"],
+    ["Playwright", "forbidOnly"]
+  ],
+  "stages": [
+    {
+      "id": "before",
+      "zh": ["接入前", "漏检", "两处错误仍存在，三条命令都成功退出。"],
+      "en": [
+        "Before",
+        "Missed",
+        "Both faults were present. All three commands exited successfully."
+      ]
+    },
+    {
+      "id": "after",
+      "zh": ["接入后", "已拦截", "同一份文件、同两处错误，三项检查都给出了预期的失败原因。"],
+      "en": [
+        "After",
+        "Caught",
+        "Same file and same faults. Each check failed for the intended reason."
+      ]
+    },
+    {
+      "id": "reset",
+      "zh": [
+        "撤销错误",
+        "已恢复",
+        "撤销后，两个版本的三项检查均恢复正常。Playwright 都能列出 120 项用例。"
+      ],
+      "en": [
+        "Reverted",
+        "Restored",
+        "After removing the faults, the checks passed and both versions listed 120 tests."
+      ]
+    }
+  ]
+}

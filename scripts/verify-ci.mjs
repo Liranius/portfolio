@@ -12,6 +12,7 @@ const required = [
   "types",
   "unit",
   "build",
+  "rehearsal",
   "chromium",
   "e2e",
 ];

@@ -27,6 +27,7 @@
   ],
   "ignorePatterns": [
     "dist/**",
+    ".astro/**",
     ".cache/**",
     "coverage/**",
     "playwright-report/**",

@@ -1,0 +1,18 @@
+---
+import Replay from "./Replay";
+import { replaySteps } from "../articles/replay";
+
+interface Props {
+  record: unknown;
+}
+const { lang } = Astro.params;
+if (lang !== "zh" && lang !== "en") throw Error("CheckReplay requires a localized article");
+const steps = replaySteps(Astro.props, lang);
+---
+
+<figure class="comparison">
+  <figcaption>
+    {lang === "en" ? "One spec file, three checks" : "同一份测试文件，三项检查"}
+  </figcaption>
+  <Replay steps={steps} client:visible={{ rootMargin: "160px" }} />
+</figure>

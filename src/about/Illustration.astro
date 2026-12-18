@@ -1,0 +1,232 @@
+---
+import type { Locale } from "../shell/routes";
+import { seriesPath } from "../shell/routes";
+import { library } from "../site/library";
+import { icon } from "../articles/symbols";
+interface Props {
+  lang: Locale;
+  id: "start" | "code" | "team" | "ai";
+}
+const { lang, id } = Astro.props;
+const en = lang === "en";
+const catalog = id === "ai" ? await library() : undefined;
+const example = catalog?.articles.find(
+  (article) => article.lang === lang && article.id === "verify-checks",
+);
+const series = catalog?.series.find((group) =>
+  group.entries.some((entry) => entry.id === example?.id),
+);
+const t = (zh: string, english: string) => (en ? english : zh);
+const labTitle = t("订单金额实验", "Billing experiment");
+const aiTitle = t("我如何参与开发", "My role in development");
+const forward = t(
+  "我和上级对齐交付目标，再和成员明确分工和验收标准。",
+  "I agree on the goal with my manager, then work out responsibilities and acceptance criteria with the team.",
+);
+const reverse = t(
+  "成员发现风险，我来协调资源，必要时请上级决策。",
+  "When a teammate spots a risk, I coordinate resources and ask for a decision if needed.",
+);
+const rows = [
+  [t("需求", "Scope"), t("和成员一起评审需求", "Review requirements with the team")],
+  [
+    t("方案", "Design"),
+    t("参与设计，和团队拆分任务", "Design and split the work together"),
+    t("把关架构，成员独立评审 AI 方案", "Check architecture as teammates review AI proposals"),
+  ],
+  [
+    t("开发", "Code"),
+    t("按分工开发，接手关键模块", "Build features and take on critical modules"),
+    t("借助 AI 审核代码，决定是否合入", "Use AI to review code and decide what to merge"),
+  ],
+  [
+    t("交付", "Delivery"),
+    t("和团队一起验收，复盘问题", "Verify the result and review issues together"),
+  ],
+];
+---
+
+{id === "start" && (
+  <div
+    class="bio-drive"
+    tabindex="0"
+    role="group"
+    aria-label={t(
+      "像素赛车，致敬父亲写的 DOS 小游戏",
+      "Pixel racer, a tribute to my dad’s DOS game",
+    )}
+    aria-describedby="drive-tips"
+  >
+    <div class="road-screen">
+      <canvas
+        width="640"
+        height="480"
+        role="img"
+        aria-label={t(
+          "蓝天雪山下，红白方程式赛车驶过草地和松林间的赛道。",
+          "A red and white Formula car races past pine trees and meadows beneath snow-capped mountains.",
+        )}
+      ></canvas>
+    </div>
+    <div class="drive-pad">
+      <button class="drive-toggle" aria-label={t("继续行驶", "Resume driving")}>
+        <Fragment set:html={icon("play")} />
+      </button>
+      <button class="drive-start">{t("开始驾驶", "Take the wheel")}</button>
+      <button class="drive-left" aria-label={t("向左转向", "Steer left")}>
+        <Fragment set:html={icon("arrow", "back")} />
+      </button>
+      <button class="drive-right" aria-label={t("向右转向", "Steer right")}>
+        <Fragment set:html={icon("arrow")} />
+      </button>
+    </div>
+    <p id="drive-tips">
+      {t(
+        "按左右方向键或点箭头转向，驶入草地会减速。",
+        "Steer with the arrow keys or buttons. Grass slows you down.",
+      )}
+    </p>
+    <span class="sr" role="status" aria-atomic="true"></span>
+  </div>
+)}
+{id === "code" && (
+  <div class="bio-lab">
+    <div class="bio-heading">
+      <Fragment set:html={icon("code")} />
+      {labTitle}
+    </div>
+    <div class="bio-picker" role="group" aria-label={labTitle} data-picker="bill">
+      <button aria-pressed="true">{t("复现错误", "Reproduce")}</button>
+      <button aria-pressed="false">{t("修正规则", "Fix the rule")}</button>
+    </div>
+    <div class="bill-lines">
+      <div>
+        <span>{t("待支付订单", "Pending order")}</span>
+        <b>$100</b>
+      </div>
+      <div>
+        <span>{t("已归档订单", "Archived order")}</span>
+        <b>$40</b>
+      </div>
+    </div>
+    <div class="bill-result" aria-live="polite" aria-atomic="true">
+      <span>{t("应付总额", "Total due")}</span>
+      <b data-alternate="$100">$140</b>
+      <small data-alternate={t("已排除归档订单", "Archived order excluded")}>
+        {t("多计了 $40", "$40 too much")}
+      </small>
+    </div>
+    <noscript>
+      <p>
+        {t(
+          "排除归档订单后，应付总额为 $100。",
+          "Excluding the archived order brings the total due to $100.",
+        )}
+      </p>
+    </noscript>
+    <slot />
+  </div>
+)}
+{id === "team" && (
+  <div class="bio-team">
+    <div
+      class="bio-picker"
+      role="group"
+      aria-label={t("团队中的信息流", "Communication in a team")}
+      data-picker="flow"
+    >
+      <button aria-pressed="true">{t("分解目标", "Break down goals")}</button>
+      <button aria-pressed="false">{t("反馈风险", "Flag risks")}</button>
+    </div>
+    <div
+      class="team-graph"
+      role="img"
+      aria-label={t(
+        "目标从上级经负责人分解给成员。",
+        "Goals flow from the manager through the lead to developers.",
+      )}
+      data-reverse={t(
+        "成员向负责人反馈风险，负责人向上级反馈。",
+        "Risks flow from developers to the lead and manager.",
+      )}
+    >
+      <svg
+        viewBox="0 0 400 216"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+      >
+        <defs>
+          <marker
+            id="bio-tip"
+            markerWidth="7"
+            markerHeight="7"
+            refX="5"
+            refY="3"
+            orient="auto-start-reverse"
+          >
+            <path d="M1 0 5 3 1 6" />
+          </marker>
+        </defs>
+        <g class="team-paths">
+          <path pathLength="1" d="M200 36v45" />
+          <path pathLength="1" d="M200 129v47" />
+          <path pathLength="1" d="M200 129v15q0 8 -8 8H65q-8 0 -8 8v16" />
+          <path pathLength="1" d="M200 129v15q0 8 8 8h127q8 0 8 8v16" />
+        </g>
+      </svg>
+      <span>{t("上级", "Manager")}</span>
+      <strong>{t("团队负责人", "Team lead")}</strong>
+      {["A", "B", "C"].map((n) => (
+        <span>
+          {t("成员 ", "Dev ")}
+          {n}
+        </span>
+      ))}
+    </div>
+    <p aria-live="polite" data-alternate={reverse}>
+      {forward}
+    </p>
+    <noscript>
+      <p>{reverse}</p>
+    </noscript>
+  </div>
+)}
+{id === "ai" && (
+  <div class="bio-workflow">
+    <div class="bio-heading">
+      <Fragment set:html={icon("bulb")} />
+      {aiTitle}
+    </div>
+    <div class="bio-picker" role="group" aria-label={aiTitle} data-picker="roles">
+      <button aria-pressed="true">{t("过去", "Before AI")}</button>
+      <button aria-pressed="false">{t("与 AI 协作", "With AI")}</button>
+    </div>
+    <dl aria-live="polite" aria-atomic="true">
+      {rows.map(([label, before, after]) => (
+        <div>
+          <dt>{label}</dt>
+          <dd data-alternate={after}>{before}</dd>
+        </div>
+      ))}
+    </dl>
+    <noscript>
+      {rows.map(
+        ([label, , after]) =>
+          after && (
+            <p>
+              {label} · {after}
+            </p>
+          ),
+      )}
+    </noscript>
+    <a
+      class="action"
+      href={series ? seriesPath(series.id, lang) : (example?.href ?? "/" + lang + "/practice/")}
+    >
+      {series?.title[lang] ?? example?.title ?? t("工程实践", "Engineering")}
+      <Fragment set:html={icon("arrow")} />
+    </a>
+  </div>
+)}

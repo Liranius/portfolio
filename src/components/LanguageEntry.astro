@@ -1,0 +1,17 @@
+---
+interface Props {
+  path: "/" | "/articles/";
+}
+const { path } = Astro.props;
+---
+
+<script is:inline define:vars={{ path }}>
+  (() => {
+    let lang = /^zh(?:-|$)/i.test(navigator.language) ? "zh" : "en";
+    try {
+      const saved = localStorage.getItem("stack.lang");
+      if (saved === "zh" || saved === "en") lang = saved;
+    } catch {}
+    location.replace("/" + lang + path + location.search + location.hash);
+  })();
+</script>
