@@ -45,6 +45,58 @@ const standards = tools
   description={intro + " " + change}
 >
   <div class="wrap profile">
+    <script is:inline data-astro-rerun>
+      // The links can be used before the page module loads, including after an Astro swap.
+      (() => {
+        const root = document.currentScript.parentElement;
+        const waiting = new AbortController();
+        const { signal } = waiting;
+        let pending;
+
+        function cancel() {
+          pending?.removeAttribute("aria-busy");
+          pending = undefined;
+        }
+
+        root.addEventListener(
+          "click",
+          (event) => {
+            if (
+              event.button !== 0 ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.altKey ||
+              event.shiftKey
+            )
+              return;
+            const link = event.target.closest("a[data-show]");
+            if (!link) return;
+            cancel();
+            if (event.defaultPrevented) return;
+            event.preventDefault();
+            pending = link;
+            link.setAttribute("aria-busy", "true");
+          },
+          { signal },
+        );
+
+        function ready() {
+          // Wait for all page-load handlers. Keep cancellation active until the actual handoff.
+          requestAnimationFrame(() => {
+            if (signal.aborted) return;
+            waiting.abort();
+            const link = pending;
+            cancel();
+            // If the page module failed, the original href still works.
+            if (link?.isConnected && !document.querySelector("dialog[open]")) link.click();
+          });
+        }
+        document.addEventListener("astro:before-preparation", cancel, { signal });
+        document.addEventListener("astro:page-load", ready, { signal });
+        if (document.readyState === "loading") window.addEventListener("load", ready, { signal });
+        document.addEventListener("astro:before-swap", () => waiting.abort(), { signal });
+      })();
+    </script>
     <section id="hero" class="about" aria-labelledby="hero-title">
       <div id="intro">
         <div class="eyebrow">

@@ -1,6 +1,6 @@
 ---
 title: "Why did two rounds of fixes still leave gaps?"
-description: "Both versions of Finevent passed 120 browser tests. One test.only exposed the difference."
+description: "Both versions of FinEvent passed 120 browser tests. One test.only exposed the difference."
 status: sample
 tag: "Acceptance"
 related: standards
@@ -14,7 +14,7 @@ import record from "./experiment.json";
 
 Imagine taking over a project. One pass added the checks. In a second pass, an AI assistant reviewed the repository against the standards. Every job is green. What would you look at before signing off?
 
-In Finevent we had two end-to-end suites. The main suite ran 71 tests. A second suite exercised the Varlet interface with touch and keyboard input. All 120 tests in that second suite passed both before and after we adopted the engineering standards.
+In FinEvent we had two end-to-end suites. The main suite ran 71 tests. A second suite exercised the Varlet interface with touch and keyboard input. All 120 tests in that second suite passed both before and after we adopted the engineering standards.
 
 A report with those two counts alone would tell me very little about what the new checks bought us. So I narrowed the question to a single file.
 
@@ -76,10 +76,10 @@ That example motivates the review. Only a case-by-case check can tell us how man
 
 ## A test for the next change {#handoff}
 
-I worked backward from this investigation to revise the diagnostic process. Start with each suite the project runs, resolve its files, then check types, test-specific lint rules and the CI ban on focused tests. Running that diagnostic against the earlier Finevent revision flagged all three gaps in Varlet. Those flags cleared on the newer revision.
+I worked backward from this investigation to revise the diagnostic process. Start with each suite the project runs, resolve its files, then check types, test-specific lint rules and the CI ban on focused tests. Running that diagnostic against the earlier FinEvent revision flagged all three gaps in Varlet. Those flags cleared on the newer revision.
 
 The next time someone tells me they have reviewed the standards twice, I’ll ask them to pick the requirement they are least sure about. Break it deliberately, show me exactly where it fails, and undo the change.
 
 ---
 
-Experiment record · 2026-12-09 · [Finevent #19](https://github.com/Liranius/finevent/pull/19) · `97b57b6 → 9847ab9` · Node 24.21.0 · pnpm 12.4.2
+Experiment record · 2026-12-09 · [FinEvent #19](https://github.com/Liranius/finevent/pull/19) · `97b57b6 → 9847ab9` · Node 24.21.0 · pnpm 12.4.2

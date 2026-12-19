@@ -14,8 +14,8 @@
       "en": "Shared engineering standards that developers and AI can verify."
     },
     "note": {
-      "zh": "先从已有项目入手。检查遗漏了哪套测试，解释漏检原因，再用相同的故障验证修复。下面是财事接入工程规范时的历史实验，Plumbline 计划把这套方法整理成可复用的工具。",
-      "en": "Start with an existing project. Identify a missing test suite, explain the gap and repeat the same fault after the fix. The Finevent trial below predates Plumbline and illustrates the workflow planned for the toolkit."
+      "zh": "从已有项目入手。查一查哪些测试文件能运行，却没被纳入类型检查。找出原因后，用同样的错误验证修复。下面是财事接入工程规范时的历史实验，Plumbline 计划把这套方法整理成可复用的工具。",
+      "en": "Start with an existing project. Find out which test files run without being type-checked and why. After the fix, introduce the same error again. The FinEvent trial below predates Plumbline and illustrates the workflow planned for the toolkit."
     },
     "modules": [
       {
