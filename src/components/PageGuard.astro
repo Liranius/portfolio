@@ -1,0 +1,110 @@
+<!-- Runs before the controls are parsed, including when Astro swaps in a new page. -->
+<script is:inline data-astro-rerun data-page-guard>
+  (() => {
+    const root = document.currentScript.parentElement;
+    const waiting = new AbortController();
+    const { signal } = waiting;
+    root.dataset.enhanced = "pending";
+
+    // Keep only the last intent per group. Links opening dialogs share a single group.
+    const choices = new Map();
+    const buttons =
+      "[data-kind], [data-view], [data-trial], .kit-page button, [data-picker] button, .drive-pad button";
+    function clear() {
+      for (const control of choices.values()) control.removeAttribute("aria-busy");
+      choices.clear();
+    }
+
+    if (root.hasAttribute("data-reader")) {
+      const started = () => {
+        root.dataset.readingStarted = "";
+      };
+      for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+        window.addEventListener(type, started, { once: true, passive: true, signal });
+      }
+    } else {
+      root.addEventListener(
+        "click",
+        (event) => {
+          if (
+            event.defaultPrevented ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.altKey ||
+            event.shiftKey
+          )
+            return;
+          const control = event.target.closest("a[data-show], " + buttons);
+          if (!control || control.disabled) return;
+          event.preventDefault();
+          const group = control.matches("a") ? root : control.parentElement;
+          choices.get(group)?.removeAttribute("aria-busy");
+          choices.delete(group);
+          choices.set(group, control);
+          control.setAttribute("aria-busy", "true");
+        },
+        { signal },
+      );
+    }
+
+    function finish() {
+      if (signal.aborted || root.hasAttribute("data-waiting-for-entry")) return;
+      waiting.abort();
+      const pending = [...choices.values()];
+      clear();
+      if (!root.isConnected) return;
+      const ready = root.dataset.enhanced === "ready";
+      if (!ready) {
+        delete root.dataset.enhanced;
+        for (const button of root.querySelectorAll(buttons)) button.disabled = true;
+        const target = document.getElementById(location.hash.slice(1));
+        if (target?.closest("[data-static]")) target.scrollIntoView({ block: "nearest" });
+        for (const link of root.querySelectorAll("a[data-show], a[data-drawer]"))
+          link.removeAttribute("aria-haspopup");
+        root.dispatchEvent(new Event("page:unavailable", { bubbles: true }));
+      }
+      for (const control of pending) {
+        if (!root.isConnected || document.querySelector("dialog[open]")) break;
+        if (!ready && !control.matches("a")) continue;
+        if (root.contains(control)) control.click();
+        else {
+          // A deep link or an earlier choice can rebuild the tool panel.
+          const key = [
+            "data-stack",
+            "data-source-file",
+            "data-module",
+            "data-phaseview",
+            "data-sample",
+            "data-explore",
+          ].find((name) => control.hasAttribute(name));
+          // Sample numbers are local to a Plumbline case. A stale button
+          // must never select a different action in the replacement case.
+          if (
+            key === "data-sample" &&
+            control.closest("[data-case]")?.dataset.case !==
+              root.querySelector("[data-case]")?.dataset.case
+          )
+            continue;
+          if (key)
+            root
+              .querySelector(`.kit-page button[${key}="${CSS.escape(control.getAttribute(key))}"]`)
+              ?.click();
+        }
+      }
+    }
+    document.addEventListener("astro:before-preparation", clear, { signal });
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        clear();
+        waiting.abort();
+      },
+      { signal },
+    );
+    // All page modules have had their chance to bind when page-load dispatch returns.
+    document.addEventListener("astro:page-load", () => queueMicrotask(finish), { signal });
+    if (document.readyState === "loading")
+      window.addEventListener("load", () => requestAnimationFrame(finish), { signal });
+  })();
+</script>

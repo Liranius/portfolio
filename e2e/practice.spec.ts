@@ -196,10 +196,10 @@ test.describe("静态访问", () => {
     { tag: "@editorial" },
     async ({ page }) => {
       await page.goto("/zh/practice/");
-      await expect(page.locator("noscript details")).toHaveCount(4);
-      await page.locator("noscript details summary").last().click();
-      await expect(page.locator("noscript details[open] p").last()).toBeVisible();
-      await expect(page.locator("#output noscript p")).toBeVisible();
+      await expect(page.locator("[data-static] details")).toHaveCount(4);
+      await page.locator("[data-static] details summary").last().click();
+      await expect(page.locator("[data-static] details[open] p").last()).toBeVisible();
+      await expect(page.locator("#output p[data-static]")).toBeVisible();
       await page.locator("#demo-log a").click();
       await expect(page.locator("[data-chapter]")).toHaveCount(3);
       await page.locator(".start-reading").click();

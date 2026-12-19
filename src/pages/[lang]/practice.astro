@@ -1,4 +1,5 @@
 ---
+import PageGuard from "../../components/PageGuard.astro";
 import SiteLayout from "../../components/SiteLayout.astro";
 import PracticeCase from "../../components/PracticeCase.astro";
 import PracticeEntry from "../../components/PracticeEntry.astro";
@@ -40,6 +41,7 @@ const links = readings(articles, lang);
   )}
 >
   <div class="wrap engineering" data-practice>
+    <PageGuard />
     <PracticeCase {en} />
     <section id="collection" aria-labelledby="collection-title">
       <div class="toolbar">
@@ -194,9 +196,7 @@ const links = readings(articles, lang);
   </div>
   <script>
     import { setupPractice } from "../../practice/index";
-    document.addEventListener("astro:page-load", () => {
-      const root = document.querySelector<HTMLElement>("[data-practice]");
-      if (root) setupPractice(root);
-    });
+    import { onPage } from "../../site/page";
+    onPage("[data-practice]", setupPractice);
   </script>
 </SiteLayout>

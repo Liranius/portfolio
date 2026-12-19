@@ -870,19 +870,19 @@
   }
 }
 
-@media (scripting: none) {
-  [data-practice] :is(.toolbar, .trial-head [role="group"], #advance, #motion, #practice-notes) {
+[data-practice]:not([data-enhanced]) {
+  :is(.toolbar, .trial-head [role="group"], #advance, #motion, #practice-notes) {
     display: none;
   }
 
-  [data-practice] summary {
+  summary {
     padding-block: 0.75rem;
     cursor: pointer;
     color: var(--accent);
   }
 
-  [data-practice] details p,
-  [data-practice] noscript p {
+  details p,
+  p[data-static] {
     margin-block: 1em;
     color: var(--soft);
     line-height: 1.8;

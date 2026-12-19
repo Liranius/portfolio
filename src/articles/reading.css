@@ -400,11 +400,9 @@ code,
     max-height: none;
   }
 
-  /* The enhanced outline moves into the mast. Don't reserve its full height above the article. */
-  @media (scripting: enabled) {
-    .reading > .outline {
-      display: none;
-    }
+  /* Keep the article in place while the reader loads. A failed handoff restores the inline links. */
+  :where(.reading[data-enhanced="pending"]) > .outline {
+    display: none;
   }
 
   .mast .outline {

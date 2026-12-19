@@ -590,7 +590,7 @@
     }
   }
 
-  @media (scripting: none) {
+  &:not([data-enhanced]) {
     .bio-picker,
     .bio-drive,
     .bio-encore {

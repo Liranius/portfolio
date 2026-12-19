@@ -116,14 +116,14 @@ const rows = [
         {t("多计了 $40", "$40 too much")}
       </small>
     </div>
-    <noscript>
+    <div data-static>
       <p>
         {t(
           "排除归档订单后，应付总额为 $100。",
           "Excluding the archived order brings the total due to $100.",
         )}
       </p>
-    </noscript>
+    </div>
     <slot />
   </div>
 )}
@@ -188,9 +188,9 @@ const rows = [
     <p aria-live="polite" data-alternate={reverse}>
       {forward}
     </p>
-    <noscript>
+    <div data-static>
       <p>{reverse}</p>
-    </noscript>
+    </div>
   </div>
 )}
 {id === "ai" && (
@@ -211,7 +211,7 @@ const rows = [
         </div>
       ))}
     </dl>
-    <noscript>
+    <div data-static>
       {rows.map(
         ([label, , after]) =>
           after && (
@@ -220,7 +220,7 @@ const rows = [
             </p>
           ),
       )}
-    </noscript>
+    </div>
     <a
       class="action"
       href={series ? seriesPath(series.id, lang) : (example?.href ?? "/" + lang + "/practice/")}

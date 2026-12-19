@@ -67,7 +67,7 @@ export function kit(lang: Locale, readings: Readings, hash = "") {
     <p>${p.description[lang]}</p>
     <button data-explore>${t("看三个案例", "Explore three cases")}${icon("arrow")}</button></div>
     ${plumb()}</section>
-    <noscript>${modules.map((m) => `<section class="pl-summary" id="${m.id}"><h2>${m.name[lang]}</h2><p>${m.desc[lang]}</p>${related(m.id)}</section>`).join("")}</noscript>
+    <div data-static>${modules.map((m) => `<section class="pl-summary" id="${m.id}"><h2>${m.name[lang]}</h2><p>${m.desc[lang]}</p>${related(m.id)}</section>`).join("")}</div>
     <section class="pl-lab" aria-label="${t("能力演示", "Capability demos")}" tabindex="-1">
     <div class="pl-choices" role="group" aria-label="${t("计划模块", "Planned modules")}">${modules.map((m, i) => `<button data-module="${m.id}" aria-pressed="${moduleId === m.id}"><small>${pad(i + 1)}</small><span><strong>${m.name[lang]}</strong><span>${m.desc[lang]}</span></span>${icon("chevron")}</button>`).join("")}</div>
     <div class="pl-demo">${showDemo()}</div></section>
@@ -214,7 +214,7 @@ export function kit(lang: Locale, readings: Readings, hash = "") {
   }
   function showDemo() {
     const m = modules.find((m) => m.id === moduleId)!;
-    return `<div class="pl-content">${demos[moduleId]()}</div>${related(m.id)}`;
+    return `<div class="pl-content" data-case="${moduleId}">${demos[moduleId]()}</div>${related(m.id)}`;
   }
   function frameworkNames() {
     return {

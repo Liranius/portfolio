@@ -113,7 +113,8 @@ export function setupReader() {
   const { signal } = lifetime;
   const article = document.querySelector<HTMLElement>(".prose")!;
   const en = document.documentElement.lang === "en";
-  const { reader, parent } = document.querySelector<HTMLElement>("[data-reader]")!.dataset;
+  const { reader, parent, readingStarted } =
+    document.querySelector<HTMLElement>("[data-reader]")!.dataset;
   const key = "stack.reading." + reader;
   if (parent && reader) {
     try {
@@ -188,6 +189,7 @@ export function setupReader() {
   update();
 
   // 显式锚点优先。回放激活会改变段落高度，读者开始操作后交还滚动控制。
+  if (readingStarted !== undefined) return;
   const target = location.hash ? { id: location.hash.slice(1), fraction: 0 } : readPoint(key);
   if (!target) return;
   const index = sections.findIndex((h) => h.id === target.id);
