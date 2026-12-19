@@ -3,16 +3,22 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Read status, publish an approved build, roll back, or recover an interrupted change
+        description: Publish, backfill the current archive, restore history, roll back or recover
         type: choice
-        options: [status, publish, rollback, recover]
+        options: [status, publish, archive, restore, rollback, recover]
         default: status
         required: true
       ci_run:
         description: Successful main push run ID of Portfolio quality (publish only)
         type: string
       expected:
-        description: Reviewed current ID or initial for publish and rollback, pending ID for recover
+        description: Current ID for publish, archive, restore or rollback. Pending ID for recover
+        type: string
+      source_pin:
+        description: "Production record for archive or restore (run:attempt:artifact:zip_sha256)"
+        type: string
+      restore_version:
+        description: Approved full commit-package ID from the production record (restore only)
         type: string
 
 permissions:
@@ -27,20 +33,51 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     environment: production
+    outputs:
+      version: ${{ steps.ship.outputs.version }}
+      source_pin: ${{ steps.ship.outputs.source_pin }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify provenance and contact the restricted site controller once
+      - id: ship
+        name: Verify provenance and contact the restricted site controller once
         env:
           GH_TOKEN: ${{ github.token }}
           OPERATION: ${{ inputs.operation }}
           CI_RUN: ${{ inputs.ci_run }}
           EXPECTED: ${{ inputs.expected }}
+          SOURCE_PIN: ${{ inputs.source_pin }}
+          RESTORE_VERSION: ${{ inputs.restore_version }}
           SSH_HOST: ${{ secrets.PORTFOLIO_SSH_HOST }}
           SSH_PORT: ${{ secrets.PORTFOLIO_SSH_PORT }}
           SSH_HOST_KEYS: ${{ secrets.PORTFOLIO_KNOWN_HOSTS }}
           SSH_IDENTITY: ${{ secrets.PORTFOLIO_DEPLOY_KEY }}
         run: python3 -I -B deploy/release.py
+
+  archive:
+    name: Archive verified site (no production access)
+    needs: release
+    if: >-
+      needs.release.result == 'success' && github.ref == 'refs/heads/main' &&
+      (inputs.operation == 'publish' || inputs.operation == 'archive')
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Recheck CI bytes, verify draft and publish the archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPERATION: ${{ inputs.operation }}
+          CI_RUN: ${{ inputs.ci_run }}
+          EXPECTED: ${{ inputs.expected }}
+          SOURCE_PIN: ${{ needs.release.outputs.source_pin }}
+          VERIFIED_VERSION: ${{ needs.release.outputs.version }}
+        run: python3 -I -B deploy/release.py archive-job

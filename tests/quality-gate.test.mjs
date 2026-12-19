@@ -74,7 +74,14 @@ it("生产入口只能从 main 手动执行，默认查状态，独立发布身�
   const delivery = load(readFileSync(".github/workflows/deploy.yml", "utf8"));
   expect(Object.keys(delivery.on)).toEqual(["workflow_dispatch"]);
   const operation = delivery.on.workflow_dispatch.inputs.operation;
-  expect(operation.options).toEqual(["status", "publish", "rollback", "recover"]);
+  expect(operation.options).toEqual([
+    "status",
+    "publish",
+    "archive",
+    "restore",
+    "rollback",
+    "recover",
+  ]);
   expect(operation.default).toBe("status");
   expect(delivery.permissions).toEqual({ contents: "read", actions: "read" });
   expect(delivery.concurrency["cancel-in-progress"]).toBe(false);
@@ -88,4 +95,30 @@ it("生产入口只能从 main 手动执行，默认查状态，独立发布身�
   expect(command.env.SSH_IDENTITY).toContain("secrets.PORTFOLIO_DEPLOY_KEY");
   expect(command.run).toBe("python3 -I -B deploy/release.py");
   expect(job.steps).toHaveLength(2);
+});
+
+it("只允许生产复验成功的发布或补档写入 Releases，恢复任务没有写权限", () => {
+  const delivery = load(readFileSync(".github/workflows/deploy.yml", "utf8"));
+  const { release, archive } = delivery.jobs;
+  expect(release.permissions).toBeUndefined();
+  expect(delivery.on.workflow_dispatch.inputs.restore_version.type).toBe("string");
+  expect(release.steps[1].env.RESTORE_VERSION).toBe("${{ inputs.restore_version }}");
+  expect(delivery.on.workflow_dispatch.inputs.source_pin.type).toBe("string");
+  expect(release.steps[1].env.SOURCE_PIN).toBe("${{ inputs.source_pin }}");
+  expect(release.steps[1].id).toBe("ship");
+  expect(release.outputs.source_pin).toBe("${{ steps.ship.outputs.source_pin }}");
+  expect(release.outputs.version).toBe("${{ steps.ship.outputs.version }}");
+  expect(archive.needs).toBe("release");
+  expect(archive.steps[1].env.SOURCE_PIN).toBe("${{ needs.release.outputs.source_pin }}");
+  expect(JSON.stringify(archive)).not.toMatch(/inputs\.source_pin/);
+  expect(archive.if).toBe(
+    "needs.release.result == 'success' && github.ref == 'refs/heads/main' && (inputs.operation == 'publish' || inputs.operation == 'archive')",
+  );
+  expect(archive.permissions).toEqual({ contents: "write", actions: "read" });
+  expect(archive.environment).toBeUndefined();
+  expect(JSON.stringify(archive)).not.toMatch(/SSH_|secrets\./);
+  expect(archive.steps).toHaveLength(2);
+  expect(archive.steps[0]).toEqual(release.steps[0]);
+  expect(archive.steps[1].env.VERIFIED_VERSION).toBe("${{ needs.release.outputs.version }}");
+  expect(archive.steps[1].run).toBe("python3 -I -B deploy/release.py archive-job");
 });
