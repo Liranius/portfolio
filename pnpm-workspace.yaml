@@ -6,3 +6,11 @@ allowBuilds:
   lefthook: false
   sharp: false
   esbuild: false
+# SVGO 和 css-select 均要求 css-what ^7.0.0，7.x 尚无以下三项公告的修复版。
+# GHSA-4x64-245j-54h4、GHSA-2xp8-p559-r942、GHSA-9j36-46c5-8qff
+# 仅覆盖这两条依赖。父包版本变化后对应规则会失效，升级时须重新检查 pnpm why css-what。
+# TODO: Liranius 逐条试撤并重算锁文件。仅当该路径消失或自然解析到修复版（当前 >=8.1.0），
+# 且 pnpm audit、SVG 选择器兼容性和正式构建复验通过后，才移除对应规则。
+overrides:
+  "css-select@6.0.0>css-what": "8.1.0"
+  "svgo@4.1.0>css-what": "8.1.0"
