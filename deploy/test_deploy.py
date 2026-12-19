@@ -24,6 +24,7 @@ import zipfile
 import controller as site
 import release
 import ssh_policy
+from test_history import check_history
 
 HERE = Path(__file__).resolve().parent
 
@@ -987,17 +988,23 @@ def main():
     archive = HERE.parent / ".cache/release" / release.ARCHIVE
     data = archive.read_bytes()
     assert site.sha(data) == Path(str(archive) + ".sha256").read_text().split()[0]
-    with tempfile.TemporaryDirectory(prefix="portfolio-rehearsal-", dir=Path.home()) as tmp:
-        folder = Path(tmp)
-        root = folder / "store"
-        root.mkdir()
-        site.initial(root, b"Welcome to nginx!")
-        with nginx(folder, root, Path(args.nginx).resolve(), Path(args.mime).resolve()) as (probe, error_log):
-            with ssh(folder, root, probe) as send:
-                exercise(root, probe, send, data, commit, error_log)
-                check_retention(root, probe, send, commit)
-                check_interrupted_changes(root, probe, send, commit)
-                check_damaged_files(root, probe, send, data, commit)
+    # Corruption tests deliberately leave mismatched shared files on disk. A
+    # historical restore must never overwrite those files to make a test pass.
+    for scenario in ("service", "history"):
+        with tempfile.TemporaryDirectory(prefix="portfolio-rehearsal-", dir=Path.home()) as tmp:
+            folder = Path(tmp)
+            root = folder / "store"
+            root.mkdir()
+            site.initial(root, b"Welcome to nginx!")
+            with nginx(folder, root, Path(args.nginx).resolve(), Path(args.mime).resolve()) as (probe, error_log):
+                with ssh(folder, root, probe) as send:
+                    if scenario == "history":
+                        check_history(root, probe, send, data, commit, package, workflow_env, expect_failure)
+                        continue
+                    exercise(root, probe, send, data, commit, error_log)
+                    check_retention(root, probe, send, commit)
+                    check_interrupted_changes(root, probe, send, commit)
+                    check_damaged_files(root, probe, send, data, commit)
     print(f"PASS manual status, publish, rollback and recover with Git SHA-256 HEAD {commit}", flush=True)
 
 

@@ -63,7 +63,7 @@ pnpm dev
 
 ### 发布地址与 SEO
 
-正式发布使用 `pnpm build:release`，目标为 `https://www.liranius.com/`，需要系统 `tar`。发布包不含编辑预览。[发布与回退手册](deploy/README.md)包含主机初始化、共享域名和本地演练。简历展示 `liranius.com`，该域名的本站路径通过 308 跳转到 www，保留原始路径和查询参数。财事、扫雷、气泡星星等应用保持独立。通过质量检查的主线产物可供[手动发布](.github/workflows/deploy.yml)，推送不触发上线。
+正式发布使用 `pnpm build:release`，目标为 `https://www.liranius.com/`，需要系统 `tar`。发布包不含编辑预览。[发布与回退手册](deploy/README.md)包含主机初始化、共享域名和本地演练。简历展示 `liranius.com`，该域名的本站路径通过 308 跳转到 www，保留原始路径和查询参数。财事、扫雷、气泡星星等应用保持独立。通过质量检查的主线产物可供[手动发布](.github/workflows/deploy.yml)，推送不触发上线。生产复验成功后自动归档至 GitHub Releases。首发补档、指定历史版本恢复和离线回退见[归档手册](deploy/README.md#github-releases-长期归档与指定版本恢复)。
 
 单独验证其他域名时，将环境变量 `SITE_URL` 设为部署域名的根地址，包含 `https://`，不含子路径、查询或片段，再运行 `pnpm build`。构建将生成绝对 canonical、双语 hreflang、Open Graph 地址、`sitemap.xml` 和 `robots.txt`。站点地图只收录带语言的 HTML 页面。样文也属于公开页面。
 
