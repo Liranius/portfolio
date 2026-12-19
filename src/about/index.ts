@@ -50,28 +50,39 @@ function wireDialogs(root: HTMLElement, en: boolean, signal: AbortSignal) {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
       orders.close();
   };
+  // A navigation can still fail. Invalidate the request now, but keep the page usable until swap.
+  let selection = 0;
+  function cancelPending() {
+    selection++;
+    container.removeAttribute("aria-busy");
+  }
+  document.addEventListener("astro:before-preparation", cancelPending, { signal });
+
   for (const link of root.querySelectorAll<HTMLAnchorElement>("[data-show]")) {
     link.onclick = async (e) => {
-      if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey)
+        return;
       e.preventDefault();
+      cancelPending();
       if (link.dataset.show === "orders") {
         link.focus({ preventScroll: true });
         orders.showModal();
         orders.scrollTop = 0;
         return;
       }
-      if (container.hasAttribute("aria-busy")) return;
+      const current = selection;
+      const canOpen = () =>
+        !signal.aborted && current === selection && !document.querySelector("dialog[open]");
       container.setAttribute("aria-busy", "true");
       try {
         // Direct visits have no hydrated Astro island to initialize React Fast Refresh.
         if (import.meta.env.DEV) await import("@vitejs/plugin-react/preamble");
         const { openProject } = await import("./project");
-        if (!signal.aborted && !document.querySelector("dialog[open]"))
-          openProject(container, link, en, signal);
+        if (canOpen()) openProject(container, link, en, signal);
       } catch {
-        if (!signal.aborted) location.assign(link.href);
+        if (canOpen()) location.assign(link.href);
       } finally {
-        container.removeAttribute("aria-busy");
+        if (current === selection) container.removeAttribute("aria-busy");
       }
     };
   }

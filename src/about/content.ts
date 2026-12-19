@@ -144,7 +144,7 @@ export function profile(lang: Locale) {
     name: t("513 条测试为何漏掉了 40 美元？", "513 tests passed. Why was the bill $40 too high?"),
     desc: t(
       "一次故障注入实验，追查自动化验收漏掉的业务规则。",
-      "A fault-injection experiment exposes a missing business rule.",
+      "I injected a billing error to find out which business rule our automated checks missed.",
     ),
     tag: t("质量工程", "Quality engineering"),
     sections: [

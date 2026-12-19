@@ -8,7 +8,7 @@ const t = (zh: string, english: string) => (en ? english : zh);
 
 <div class="trial">
   <div class="trial-head">
-    <h4>{t("财事 · 规范接入复验", "Finevent · Field test")}</h4>
+    <h4>{t("财事 · 规范接入复验", "FinEvent · Field test")}</h4>
     <div
       role="group"
       aria-label={t("对比规范接入前后", "Compare checks before and after adoption")}
@@ -41,8 +41,8 @@ const t = (zh: string, english: string) => (en ? english : zh);
                   "After expanding coverage, both deliberate faults are caught.",
                 )
               : t(
-                  "第二套测试没纳入检查，故意写错也能通过。",
-                  "The checks skip the second suite, so deliberate faults pass.",
+                  "第二套测试照常运行，检查却漏掉了两处故意引入的错误。",
+                  "The second suite ran, but the checks missed both deliberate faults.",
                 )}
           </span>
         </div>

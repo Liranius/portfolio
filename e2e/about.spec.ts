@@ -2,6 +2,140 @@ import { expect, test, type Page } from "@playwright/test";
 
 test.use({ reducedMotion: "reduce" });
 
+const aboutScript = /\/_astro\/about\.astro[^/]+\.js$/;
+const projectScript = /\/_astro\/project\.[^/]+\.js$/;
+
+// Control the relative order of downloads without relying on network speed or timers.
+async function hold(page: Page, url: RegExp | string) {
+  type Outcome = "continue" | "abort";
+  let release!: (outcome: Outcome) => void;
+  const gate = new Promise<Outcome>((resolve) => {
+    release = resolve;
+  });
+  let received!: (url: string) => void;
+  const requested = new Promise<string>((resolve) => {
+    received = resolve;
+  });
+  await page.route(url, async (route) => {
+    received(route.request().url());
+    if ((await gate) === "abort") await route.abort();
+    else await route.continue();
+  });
+  return { requested, release };
+}
+
+async function delayAbout(
+  page: Page,
+  direct: boolean,
+  interact: () => Promise<void>,
+  outcome: "continue" | "abort" = "continue",
+) {
+  if (!direct) await page.goto("/en/practice/");
+  const script = await hold(page, aboutScript);
+  try {
+    if (direct) await page.goto("/en/about/", { waitUntil: "commit" });
+    else await page.locator('.primary-nav a[href="/en/about/"]').click();
+    await script.requested;
+    await interact();
+  } finally {
+    script.release(outcome);
+  }
+}
+
+for (const direct of [true, false]) {
+  test(`关于我脚本延迟时，${direct ? "直接访问" : "站内切页"}后首次选择作品仍打开详情`, async ({
+    page,
+  }, testInfo) => {
+    const project = page.locator('[data-show="smart-cooking"]');
+    await delayAbout(page, direct, async () => {
+      if (testInfo.project.use.hasTouch) await project.tap();
+      else await project.press("Enter");
+      await expect(project).toHaveAttribute("aria-busy", "true");
+    });
+    await expect(page.getByRole("dialog")).toHaveAccessibleName(/Smart Cooking/);
+    await expect(page).toHaveURL(/\/en\/about\/$/);
+    await page.keyboard.press("Escape");
+    await expect(project).toBeFocused();
+    await expect(project).not.toHaveAttribute("aria-busy");
+  });
+}
+
+test("关于我脚本加载失败时，先前的点击仍能定位到作品卡片", async ({ page }) => {
+  const project = page.locator('[data-show="smart-cooking"]');
+  await delayAbout(page, true, () => project.click(), "abort");
+  await expect(page).toHaveURL(/\/en\/#smart-cooking$/);
+  await expect(page.locator("#smart-cooking")).toBeInViewport();
+});
+
+test("等待期间改选项目只打开最后一次选择，关闭后不会弹出旧选择", async ({ page }) => {
+  const evidence = page.locator('[data-show="orders"]');
+  await delayAbout(page, false, async () => {
+    await page.locator('[data-show="bubble-star-game"]').click();
+    await evidence.click();
+  });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAccessibleName(/513/);
+  await page.keyboard.press("Escape");
+  await expect(evidence).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+});
+
+async function startSelection(page: Page, early: boolean) {
+  await page.goto(early ? "/en/practice/" : "/en/about/");
+  const script = await hold(page, early ? aboutScript : projectScript);
+  if (early) await page.locator('.primary-nav a[href="/en/about/"]').click();
+  const link = page.locator('[data-show="smart-cooking"]');
+  await link.click();
+  const scriptURL = await script.requested;
+  const busy = early ? link : page.locator("[data-projects]");
+  await expect(busy).toHaveAttribute("aria-busy", "true");
+  return { script, scriptURL, busy };
+}
+
+for (const early of [true, false]) {
+  test(`${early ? "页面" : "作品详情"}脚本延迟期间切页，原请求失败也不会抢走导航`, async ({
+    page,
+  }) => {
+    const { script, scriptURL, busy } = await startSelection(page, early);
+    const destination = await hold(page, "**/en/practice/");
+    try {
+      await page.locator('.primary-nav a[href="/en/practice/"]').click();
+      await destination.requested;
+      await expect(busy).not.toHaveAttribute("aria-busy");
+      const failed = page.waitForEvent("requestfailed", (r) => r.url() === scriptURL);
+      script.release("abort");
+      await failed;
+    } finally {
+      script.release("abort");
+      destination.release("continue");
+    }
+    await expect(page).toHaveURL(/\/en\/practice\/$/);
+    await expect(page.locator("#gallery")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+}
+
+test("作品详情加载时改选作品，展示最后一次选择并归还焦点", async ({ page }) => {
+  const { script } = await startSelection(page, false);
+  const star = page.locator('[data-show="bubble-star-game"]');
+  try {
+    await star.click();
+  } finally {
+    script.release("continue");
+  }
+  await expect(page.getByRole("dialog")).toHaveAccessibleName(/Bubble Star/);
+  await page.keyboard.press("Escape");
+  await expect(star).toBeFocused();
+});
+
+test("详情脚本失败时，当前选择仍可经原链接到达", async ({ page }) => {
+  await page.route(projectScript, (route) => route.abort());
+  await page.goto("/en/about/");
+  await page.locator('[data-show="smart-cooking"]').click();
+  await expect(page).toHaveURL(/\/en\/#smart-cooking$/);
+  await expect(page.locator("#smart-cooking")).toBeInViewport();
+});
+
 test("电路板链接可用键盘定位章节，订单复验可返回或延伸阅读", async ({ page }) => {
   await page.goto("/zh/about/");
   await expect(page.locator("h1")).toHaveText("你好，我是 Liranius");
@@ -187,5 +321,8 @@ test.describe("静态阅读", () => {
     await expect(page.locator(".bio-workflow noscript p").first()).toContainText("AI");
     await expect(page.locator(".bio-prose strong")).toContainText("Git 仓库");
     await expect(page.locator(".bio-projects a")).toHaveCount(2);
+    await page.locator('[data-show="smart-cooking"]').click();
+    await expect(page).toHaveURL(/\/zh\/#smart-cooking$/);
+    await expect(page.locator("#smart-cooking")).toBeInViewport();
   });
 });

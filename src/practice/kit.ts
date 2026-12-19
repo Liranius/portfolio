@@ -112,7 +112,7 @@ export function kit(lang: Locale, readings: Readings, hash = "") {
         ),
       ],
     ];
-    return `<div class="pl-demo-top"><span>${t("财事 · 历史复验", "Finevent · Recorded trial")}</span>${controls("phaseview", [t("接入前", "Before"), t("接入后", "After")], Number(after), t("规范接入", "Adoption"))}</div>
+    return `<div class="pl-demo-top"><span>${t("财事 · 历史复验", "FinEvent · Recorded trial")}</span>${controls("phaseview", [t("接入前", "Before"), t("接入后", "After")], Number(after), t("规范接入", "Adoption"))}</div>
     <h2>${t("120 项测试通过，还有什么漏掉了？", "120 tests passed. What did we miss?")}</h2>
     <p>${t("在 Varlet 套件里分别加一处类型错误和一个 test.only，观察三道检查的退出状态。", "Introduce a type error and a test.only marker separately in the Varlet suite. Compare the exit status of three checks.")}</p>
     <div class="probe-grid" role="group" aria-label="${t("选择检查项", "Choose a check")}">${probes.map(([name], i) => `<button data-sample="${i}" aria-pressed="${i === example}"><span>${name}</span><strong class="${after ? "" : "miss"}">${after ? t("已拦截", "Caught") : t("漏检", "Missed")}</strong><small>exit ${Number(after)}</small></button>`).join("")}</div>
