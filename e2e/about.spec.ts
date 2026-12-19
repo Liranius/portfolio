@@ -1,28 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { hold } from "./hold";
 
 test.use({ reducedMotion: "reduce" });
 
 const aboutScript = /\/_astro\/about\.astro[^/]+\.js$/;
 const projectScript = /\/_astro\/project\.[^/]+\.js$/;
-
-// Control the relative order of downloads without relying on network speed or timers.
-async function hold(page: Page, url: RegExp | string) {
-  type Outcome = "continue" | "abort";
-  let release!: (outcome: Outcome) => void;
-  const gate = new Promise<Outcome>((resolve) => {
-    release = resolve;
-  });
-  let received!: (url: string) => void;
-  const requested = new Promise<string>((resolve) => {
-    received = resolve;
-  });
-  await page.route(url, async (route) => {
-    received(route.request().url());
-    if ((await gate) === "abort") await route.abort();
-    else await route.continue();
-  });
-  return { requested, release };
-}
 
 async function delayAbout(
   page: Page,
@@ -317,8 +299,8 @@ test.describe("静态阅读", () => {
     await expect(page.locator(".drive-pad")).toBeHidden();
     await page.locator(".wire-link").first().click();
     await expect(page.locator("#title-code")).toBeInViewport();
-    await expect(page.locator(".bio-lab noscript p")).toContainText("$100");
-    await expect(page.locator(".bio-workflow noscript p").first()).toContainText("AI");
+    await expect(page.locator(".bio-lab [data-static] p")).toContainText("$100");
+    await expect(page.locator(".bio-workflow [data-static] p").first()).toContainText("AI");
     await expect(page.locator(".bio-prose strong")).toContainText("Git 仓库");
     await expect(page.locator(".bio-projects a")).toHaveCount(2);
     await page.locator('[data-show="smart-cooking"]').click();

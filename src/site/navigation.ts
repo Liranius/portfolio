@@ -101,6 +101,34 @@ document.addEventListener(
   true,
 );
 
+// Astro can finish a previous navigation after the next page is already visible.
+// Each guarded page owns one module directly under main. Observe its actual
+// outcome, including errors, before accepting a page-load as the handoff.
+const entrySelector = 'main > script[type="module"][src]';
+const settled = new Set<string>();
+const initial = document.querySelector<HTMLScriptElement>(entrySelector);
+if (initial) settled.add(initial.src);
+
+function trackEntry(next: Document) {
+  const root = next.querySelector("script[data-page-guard]")?.parentElement;
+  if (!root) return;
+  // Astro restores scroll before the incoming inline scripts run.
+  root.dataset.enhanced = "pending";
+  const entry = next.querySelector<HTMLScriptElement>(entrySelector);
+  if (!entry || settled.has(entry.src)) return;
+  const main = entry.parentElement!;
+  const url = entry.src;
+  // The router replaces script nodes to run them, but retains their parent.
+  const done = (event: Event) => {
+    if (!(event.target instanceof HTMLScriptElement) || event.target.src !== url) return;
+    settled.add(url);
+    main.removeEventListener("load", done, true);
+    main.removeEventListener("error", done, true);
+  };
+  main.addEventListener("load", done, true);
+  main.addEventListener("error", done, true);
+}
+
 // The module is evaluated once. Each document gets its own event lifetime.
 document.addEventListener("astro:before-swap", (event) => {
   // iOS WebKit needs the outgoing scroll position for its edge-swipe snapshot.
@@ -113,6 +141,8 @@ document.addEventListener("astro:before-swap", (event) => {
   )
     history.scrollRestoration = "auto";
 
+  trackEntry(event.newDocument);
+
   const theme = document.documentElement.dataset.theme;
   if (theme) event.newDocument.documentElement.dataset.theme = theme;
   else delete event.newDocument.documentElement.dataset.theme;
@@ -122,7 +152,14 @@ document.addEventListener("astro:before-swap", (event) => {
 });
 
 document.addEventListener("astro:page-load", () => {
-  lifetime?.abort();
+  const guarded = document.querySelector("script[data-page-guard]")?.parentElement;
+  const entry = document.querySelector<HTMLScriptElement>(entrySelector);
+  if (guarded && entry && !settled.has(entry.src)) {
+    guarded.dataset.waitingForEntry = "";
+    return;
+  }
+  if (guarded) delete guarded.dataset.waitingForEntry;
+  if (lifetime && !lifetime.signal.aborted) return;
   lifetime = new AbortController();
   preparePage(document.documentElement.lang === "en" ? "en" : "zh", lifetime.signal);
 });

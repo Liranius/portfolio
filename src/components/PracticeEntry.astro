@@ -35,8 +35,8 @@ const { id, title, tag, description, href, tool, drawer, note } = Astro.props;
     </a>
   </h4>
   {drawer && (
-    <noscript>
-      <p id={`tool/${id}`}>{note}</p>
-    </noscript>
+    <p data-static id={`tool/${id}`} tabindex="-1">
+      {note}
+    </p>
   )}
 </article>

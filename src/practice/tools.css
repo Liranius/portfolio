@@ -425,21 +425,6 @@
     }
   }
 
-  @media (scripting: none) {
-    .pl-lab,
-    .pl-hero [data-explore] {
-      display: none;
-    }
-
-    .pl-summary {
-      margin-block: 2rem;
-    }
-
-    .pl-summary:target h2 {
-      color: var(--accent);
-    }
-  }
-
   .pl-lab {
     display: grid;
     grid-template-columns: minmax(250px, 0.46fr) minmax(0, 1fr);
@@ -1398,6 +1383,38 @@
 
     .log-fail .symbol {
       display: none;
+    }
+  }
+
+  @media (scripting: none) {
+    #stack-label,
+    #config-label > span,
+    .base-types,
+    .base-files {
+      display: none;
+    }
+
+    .base-browser {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &:not([data-enhanced]) {
+    .pl-lab,
+    .pl-hero [data-explore] {
+      display: none;
+    }
+
+    .kit-page button:disabled {
+      cursor: default;
+    }
+
+    .pl-summary {
+      margin-block: 2rem;
+    }
+
+    .pl-summary:target h2 {
+      color: var(--accent);
     }
   }
 

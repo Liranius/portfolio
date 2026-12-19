@@ -120,6 +120,13 @@ h1:lang(zh) {
   overflow-wrap: anywhere;
 }
 
+[data-enhanced="pending"] :is(button, a)[aria-busy="true"] {
+  cursor: progress;
+  outline: 1px dashed currentcolor;
+  outline-offset: 2px;
+}
+
+[data-enhanced] [data-static],
 [hidden] {
   display: none !important;
 }

@@ -124,4 +124,5 @@ export function setupRecovery(lang: Locale, signal: AbortSignal) {
     );
   if (document.querySelector("[data-hydration-failed]")) unavailable();
   document.addEventListener("astro:hydration-error", unavailable, { signal });
+  document.addEventListener("page:unavailable", unavailable, { signal });
 }

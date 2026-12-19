@@ -83,7 +83,7 @@ const labels = ["code", "bulb", "book"] as const;
   </div>
   <p id="case-note">{steps[0].note}</p>
 </section>
-<noscript>
+<div data-static>
   {steps.map((s) => (
     <details>
       <summary>
@@ -98,4 +98,4 @@ const labels = ["code", "bulb", "book"] as const;
       <p>{s.note}</p>
     </details>
   ))}
-</noscript>
+</div>
