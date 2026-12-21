@@ -1,4 +1,5 @@
 ---
+import { navigation } from "../../shell/routes";
 import LanguageEntry from "../../components/LanguageEntry.astro";
 ---
 
@@ -7,7 +8,8 @@ import LanguageEntry from "../../components/LanguageEntry.astro";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>技术文章 · Articles</title>
+    <title>{navigation.zh.articles} · {navigation.zh.brand} / {navigation.en.articles} · {navigation.en.brand}</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <LanguageEntry path="/articles/" />
   </head>
   <body>

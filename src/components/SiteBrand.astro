@@ -1,0 +1,65 @@
+---
+import { navigation, sectionPath, type Locale } from "../shell/routes";
+
+interface Props {
+  lang: Locale;
+  "data-copy"?: Locale;
+}
+
+const { lang, "data-copy": copy } = Astro.props;
+const words = navigation[lang];
+---
+
+<a class="brand" data-copy={copy} href={sectionPath(lang, "work")}>
+  <svg
+    width="35"
+    height="35"
+    viewBox="0 0 40 40"
+    aria-hidden="true"
+    fill="none"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <g class="rear-window">
+      <rect x="2" y="3.5" width="30" height="25" rx="4.6" fill="currentColor" />
+      <path
+        class="terminal-prompt"
+        d="m8 9 4.3 3.7-4.3 3.8 M16 16.5h6"
+        stroke="var(--paper)"
+        stroke-width="2.5"
+      />
+    </g>
+    <g class="front-window">
+      <rect
+        x="9"
+        y="10.5"
+        width="28"
+        height="25"
+        rx="4"
+        stroke="var(--paper)"
+        stroke-width="6"
+        fill="var(--paper)"
+      />
+      <rect
+        x="9"
+        y="10.5"
+        width="28"
+        height="25"
+        rx="4"
+        stroke="currentColor"
+        stroke-width="2.9"
+        fill="currentColor"
+        fill-opacity=".07"
+      />
+      <g stroke="currentColor" stroke-width="2.8">
+        <path d="M15 16.6h.1 M20 16.6h.1" />
+        <path class="slashes" d="m22 29 4-7m2.1 7 3.9-7" />
+      </g>
+    </g>
+  </svg>
+  {lang === "zh" && <span class="site-name">{words.brand}</span>}
+  <span class="wordmark" lang="en">
+    {navigation.en.brand}
+  </span>
+  <span class="sr"> · {words.work}</span>
+</a>

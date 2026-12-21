@@ -1,14 +1,50 @@
 import { expect, test } from "@playwright/test";
 
-test("404 保留状态码、主题和语言，能回到可用的栏目", async ({ page }) => {
+test.describe("404 静态降级", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("禁用脚本且公共资源不可用时，中英文入口仍可访问", async ({ page }) => {
+    await page.route("**/_astro/**", (route) => route.abort());
+    const response = await page.goto("/en/missing/");
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveTitle("404 · 屏前幕后 / Behind the Screen");
+    await expect(page.getByRole("button")).toHaveCount(0);
+    await expect(page.getByRole("banner").getByRole("link")).toHaveCount(1);
+    await expect(page.getByRole("link", { name: "屏前幕后 · 作品" })).toHaveAttribute(
+      "href",
+      "/zh/",
+    );
+    await expect(page.getByRole("link", { name: "工程实践" })).toHaveAttribute(
+      "href",
+      "/zh/practice/",
+    );
+    await page.unroute("**/_astro/**");
+    await page.getByRole("link", { name: /Browse in English/ }).click();
+    await expect(page).toHaveURL(/\/en\/$/);
+  });
+});
+
+test("公共资源加载失败时，404 保留状态码、主题和语言，能回到可用的栏目", async ({ page }) => {
   await page.goto("/zh/");
   await page.locator("[data-theme-control]").click();
+  await page.route("**/_astro/**", (route) => route.abort());
   const response = await page.goto("/zh/articles/demo-colors/");
   expect(response?.status()).toBe(404);
+  await expect(page).toHaveTitle("404 · 找不到这个页面 · 屏前幕后");
+  await expect(page.getByRole("link", { name: "屏前幕后 · 作品" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/找不到/);
   await expect(page.locator("[data-color]")).toHaveAttribute("aria-pressed", "true");
   await page.locator("[data-language]").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page).toHaveTitle("404 · Page not found · Behind the Screen");
+  await expect(page.getByRole("link", { name: "Behind the Screen · Work" })).toHaveAttribute(
+    "href",
+    "/en/",
+  );
+  await expect(page.locator("header .brand:visible")).toHaveCSS("display", "flex");
+  await page.locator("[data-color]").click();
+  await expect(page.locator("[data-color]")).toHaveAttribute("aria-pressed", "false");
+  await page.unroute("**/_astro/**");
   await page.getByRole("link", { name: "Engineering" }).click();
   await expect(page).toHaveURL(/\/en\/practice\/$/);
   await expect(page.locator("#advance")).toBeEnabled();

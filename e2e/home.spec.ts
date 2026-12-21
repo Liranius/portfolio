@@ -8,6 +8,11 @@ test.describe("静态输出", () => {
     await expect(page.getByRole("heading", { level: 1, name: "作品集" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "财事", exact: true })).toBeVisible();
     await expect(page.locator("[data-search]")).toBeHidden();
+    await expect(page.locator(".brand")).toHaveAccessibleName(
+      page.viewportSize()!.width > 1150 ? "屏前幕后 Behind the Screen · 作品" : "屏前幕后 · 作品",
+    );
+    await expect(page.locator(".brand svg")).toBeVisible();
+    await expect(page.locator(".brand svg")).toHaveAttribute("aria-hidden", "true");
     await page.locator("#finevent summary").click();
     await expect(page.locator("#finevent details a")).toHaveCount(7);
     await expect(page.locator("#finevent details a").last()).toHaveAttribute(
@@ -30,7 +35,13 @@ test.describe("静态输出", () => {
 test("自动语言入口、直达链接、手动偏好和跟随系统", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/en\/$/);
-  await expect(page).toHaveTitle("Work · Stackroom");
+  await expect(page).toHaveTitle("Work · Behind the Screen");
+  await expect(page.locator(".brand")).toHaveAccessibleName("Behind the Screen · Work");
+  await expect(page.locator("meta[property='og:site_name']")).toHaveAttribute(
+    "content",
+    "Behind the Screen",
+  );
+  await expect(page.locator(".finder")).toHaveAttribute("aria-label", "Search Behind the Screen");
   await page.emulateMedia({ colorScheme: "dark" });
   const theme = page.locator("[data-theme-control]");
   await expect(theme).toHaveAttribute("aria-pressed", "true");
@@ -39,6 +50,13 @@ test("自动语言入口、直达链接、手动偏好和跟随系统", async ({
   await expect(page).toHaveURL(/\/zh\/$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(theme).toHaveAttribute("aria-pressed", "false");
+  await expect(page).toHaveTitle("作品集 · 屏前幕后");
+  await expect(page.locator(".brand")).toHaveAttribute("href", "/zh/");
+  await expect(page.locator("meta[property='og:title']")).toHaveAttribute(
+    "content",
+    "作品集 · 屏前幕后",
+  );
+  await expect(page.locator("meta[name=author]")).toHaveAttribute("content", "Liranius");
   await page.goto("/");
   await expect(page).toHaveURL(/\/zh\/$/);
   await page.goto("/en/about/");
@@ -183,6 +201,7 @@ test("搜索按需获取索引，键盘选择、跳转工具与回到同页结�
   expect(requests).toHaveLength(0);
   const trigger = page.locator("[data-search]");
   await trigger.click();
+  await expect(page.getByRole("dialog", { name: "搜索屏前幕后" })).toBeVisible();
   const input = page.getByRole("combobox");
   await expect(input).toBeFocused();
   await input.fill("财事");
@@ -262,8 +281,47 @@ test("320px 英文导航和正文目录都可达且不挤出视口", async ({ pa
     await expect(page.locator(".primary-nav a")).toHaveCount(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   }
+  const brand = page.locator(".brand");
+  await expect(brand).toHaveAccessibleName("Behind the Screen · Work");
+  const target = await brand.boundingBox();
+  expect(target!.width).toBeGreaterThanOrEqual(44);
+  expect(target!.height).toBeGreaterThanOrEqual(44);
   await page.getByRole("button", { name: "Contents" }).click();
   await expect(page.locator(".outline a").first()).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Contents" })).toBeFocused();
+});
+
+test("站标聚焦时露出终端，减弱动态效果下无过渡，仍可回到作品", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/zh/practice/");
+  const brand = page.locator(".brand");
+  const prompt = brand.locator(".terminal-prompt");
+  await expect(prompt).toHaveCSS("opacity", "0");
+  // WebKit can skip links during Tab traversal depending on platform preferences.
+  await brand.focus();
+  await expect(brand).toBeFocused();
+  await expect(prompt).toHaveCSS("opacity", "1");
+  await expect(brand.locator(".front-window")).toHaveCSS("transition-duration", "0s");
+  await page.keyboard.press("Tab");
+  await expect(prompt).toHaveCSS("opacity", "0");
+  await brand.press("Enter");
+  await expect(page).toHaveURL(/\/zh\/$/);
+});
+
+test("英文文章顶栏在临界宽度下保留站标和目录操作空间", async ({ page }) => {
+  await page.goto("/en/articles/verify-checks/");
+  const brand = page.locator(".brand");
+  const contents = page.getByRole("button", { name: "Contents" });
+  for (const width of [375, 390, 430]) {
+    await page.setViewportSize({ width, height: 812 });
+    await expect(brand.locator(".wordmark")).toBeVisible();
+    await expect(contents).toBeVisible();
+    await expect(page.locator(".utilities a[href='https://github.com/Liranius']")).toBeInViewport({
+      ratio: 1,
+    });
+    const left = await brand.boundingBox();
+    const right = await contents.boundingBox();
+    expect(left!.x + left!.width).toBeLessThanOrEqual(right!.x);
+  }
 });

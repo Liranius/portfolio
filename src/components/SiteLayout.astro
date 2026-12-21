@@ -8,6 +8,7 @@ import {
   type Locale,
   type Section,
 } from "../shell/routes";
+import SiteBrand from "./SiteBrand.astro";
 import LanguageEntry from "./LanguageEntry.astro";
 import "../shell/site.css";
 interface Props {
@@ -71,29 +72,7 @@ const canonical = href(path);
     </a>
     <header class="mast" transition:name="site-header" transition:animate="none">
       <div class="wrap bar">
-        <a
-          class="brand"
-          href={sectionPath(lang, "work")}
-          aria-label={en ? "Stackroom · Work" : "栈间 · 作品"}
-        >
-          <svg
-            viewBox="0 0 36 36"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.6"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <path d="M3 11 18 3l15 8-15 8z" fill="currentColor" fill-opacity=".14" />
-            <path d="m3 18 15 8 15-8M3 25l15 8 15-8" />
-            <path d="m13 10 5-2.7 5 2.7-5 2.7z" fill="currentColor" stroke="none" />
-          </svg>
-          {!en && <span class="site-name">栈间</span>}
-          <span class="wordmark" lang="en">
-            Stackroom
-          </span>
-        </a>
+        <SiteBrand lang={lang} />
         <nav class="primary-nav" aria-label={en ? "Main navigation" : "主导航"}>
           {sections.map((key) => (
             <a href={sectionPath(lang, key)} aria-current={key === section ? "page" : undefined}>
@@ -178,7 +157,7 @@ const canonical = href(path);
       </button>
       <a href="#main">{en ? "Back to top" : "回到顶部"} ↑</a>
     </footer>
-    <dialog class="finder" aria-label={en ? "Search Stackroom" : "搜索栈间"}>
+    <dialog class="finder" aria-label={en ? `Search ${words.brand}` : `搜索${words.brand}`}>
       <div class="query">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="10.5" cy="10.5" r="6.8" />

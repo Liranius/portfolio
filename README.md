@@ -1,6 +1,8 @@
 # Liranius 的作品集
 
-栈间（Stackroom）是 Liranius 的个人网站，采用 Astro 静态生成和 React 局部交互。作品、工程实践和关于我均已迁入正式站，与双语文章共用站点导航。[来源与许可](src/pages/[lang]/credits.astro)说明演示数据、史料出处和第三方图标许可。
+屏前幕后（Behind the Screen）是 Liranius 的个人网站，采用 Astro 静态生成和 React 局部交互。作品、工程实践和关于我均已迁入正式站，与双语文章共用站点导航。[来源与许可](src/pages/[lang]/credits.astro)说明演示数据、史料出处和第三方图标许可。
+
+站名取自作品与幕后思考，作者署名为 Liranius。中英文站名由[导航文案](src/shell/routes.ts)统一维护，常规页面与 404 共用[叠窗站标](src/components/SiteBrand.astro)。保留原有的 `stack.*` 浏览器存储键，让老访客继续使用已有的语言、主题、筛选和阅读进度。
 
 ## 本地启动
 
