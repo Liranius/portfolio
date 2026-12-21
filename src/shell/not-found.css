@@ -24,6 +24,10 @@ html:lang(en) [data-copy="zh"] {
   color: var(--ink);
 }
 
+.lost-bar .site-name + .wordmark {
+  display: none;
+}
+
 .lost-bar button,
 [data-back] {
   color: var(--muted);

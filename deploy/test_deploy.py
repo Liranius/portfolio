@@ -377,6 +377,9 @@ def check_initial_404(probe, error_log):
 
 def check_routes(probe):
     request = probe.request
+    # Direct requests to the internal URI yield the shared server's default 404.
+    # compare_package separately proves that a site miss serves the custom file.
+    default_404 = request("/404.html", 404)[0]
     for route in ["/", "/zh", "/en/", "/articles/", "/articles.json", "/en/articles/verify-checks/",
                   "/zh/practice/", "/_astro/test.js", "/404.html", "/robots.txt", "/sitemap.xml", "/mark.svg", "/index.html"]:
         path = route + "?utm_source=cv&next=%2Fzh%2F&tag=a&tag=b"
@@ -386,7 +389,7 @@ def check_routes(probe):
                            ("/another-app/", b"other")]:
             assert request(path, 200, host)[0] == body
         for path in ("/articles-more/", "/zh-old/", "/enough/", "/bubble-star-game", "/not-owned/"):
-            assert b"Stackroom" not in request(path, 404, host)[0]
+            assert request(path, 404, host)[0] == default_404, (host, path)
         request("/minesweeper", 308, host)
         request("/finevent", 308, host)
     assert request("/finevent/", 308, site.APEX)[1]["Location"] == "https://www.liranius.com/finevent/"

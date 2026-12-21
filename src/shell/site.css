@@ -200,16 +200,65 @@ body:has(dialog[open]) {
 }
 
 .brand {
+  flex: none;
   font: 700 23px/1 var(--mono);
-  letter-spacing: -1px;
+  white-space: nowrap;
   gap: 10px;
+  min-width: 44px;
   min-height: 44px;
 }
 
 .brand svg {
-  width: 32px;
-  height: 32px;
+  width: 35px;
+  height: 35px;
   color: var(--accent);
+}
+
+.brand .terminal-prompt {
+  opacity: 0;
+  transform: translateX(-3px);
+}
+
+.brand .front-window {
+  transform-origin: 36px 35px;
+}
+
+.brand:is(:hover, :focus-visible) .rear-window {
+  transform: translateY(-1.5px);
+}
+
+.brand:is(:hover, :focus-visible) .front-window {
+  transform: translate(2px, 2.5px) scale(0.71);
+}
+
+.brand:is(:hover, :focus-visible) .slashes {
+  transform: translateX(-1.5px);
+}
+
+.brand:is(:hover, :focus-visible) .terminal-prompt {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand :is(.front-window, .rear-window, .terminal-prompt, .slashes) {
+    transition:
+      transform 380ms cubic-bezier(0.2, 0.72, 0.16, 1),
+      opacity 380ms ease;
+  }
+
+  .brand:is(:hover, :focus-visible) .terminal-prompt {
+    transition-delay: 65ms;
+  }
+}
+
+@media (forced-colors: active) {
+  .brand svg {
+    forced-color-adjust: none;
+    color: CanvasText;
+
+    --paper: Canvas;
+  }
 }
 
 .site-name {
@@ -221,10 +270,16 @@ body:has(dialog[open]) {
   letter-spacing: 0.04em;
 }
 
+.wordmark {
+  font-size: 0.94em;
+  letter-spacing: -0.057em;
+}
+
 .site-name + .wordmark {
-  font-size: 0.67em;
+  font-size: 0.64em;
+  font-weight: 600;
   color: var(--muted);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.037em;
 }
 
 .primary-nav {
@@ -477,13 +532,18 @@ kbd,
   color: var(--accent);
 }
 
+@media (width <= 1150px) {
+  .site-name + .wordmark {
+    display: none;
+  }
+}
+
 @media (width <= 1050px) {
   .bar {
     gap: clamp(18px, 4vw, 42px);
   }
 
-  .utilities kbd,
-  .site-name + .wordmark {
+  .utilities kbd {
     display: none;
   }
 
@@ -511,6 +571,11 @@ kbd,
     gap: 7px;
   }
 
+  .brand svg {
+    width: 31px;
+    height: 31px;
+  }
+
   .primary-nav {
     gap: 20px;
   }
@@ -522,6 +587,20 @@ kbd,
   .bar {
     width: calc(100% - 40px);
     gap: 18px;
+  }
+}
+
+@media (680px < width <= 850px) {
+  .bar:lang(en) {
+    gap: 15px;
+  }
+
+  .primary-nav:lang(en) {
+    gap: 16px;
+  }
+
+  .wordmark {
+    font-size: 17px;
   }
 }
 
@@ -576,11 +655,16 @@ kbd,
 
   .brand {
     font-size: 19px;
+    gap: 6px;
+  }
+
+  .wordmark {
+    font-size: 17px;
   }
 
   .brand svg {
-    width: 27px;
-    height: 27px;
+    width: 29px;
+    height: 29px;
   }
 
   .site-end {
@@ -609,20 +693,60 @@ kbd,
   }
 }
 
-@media (width <= 440px) {
+/* The article outline adds a fifth control beside the site name. */
+@media (width <= 455px) {
+  .wordmark {
+    white-space: normal;
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+  }
+
   .bar:has(.outline) .brand {
     font-size: 17px;
   }
+
+  .bar:has(.outline) .wordmark {
+    max-width: 6.25em;
+    font-size: 15.5px;
+  }
 }
 
-@media (width <= 370px) {
+@media (width <= 410px) {
+  .brand svg {
+    width: 27px;
+    height: 27px;
+  }
+
+  .wordmark {
+    max-width: 6.25em;
+    font-size: 15.5px;
+  }
+}
+
+@media (width <= 400px) {
+  .bar:has(.outline) .wordmark {
+    font-size: 14px;
+  }
+}
+
+@media (width <= 374px) {
   .brand {
     font-size: 17px;
     gap: 5px;
   }
 
-  .bar:has(.outline) .brand .wordmark {
-    display: none;
+  .wordmark {
+    font-size: 14px;
+  }
+
+  /* Keep the link name available when only the icon fits beside Contents. */
+  .bar:has(.outline) .brand span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
   }
 
   .bar {

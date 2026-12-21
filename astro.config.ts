@@ -59,7 +59,7 @@ export default defineConfig({
     mdx(),
     react(),
     {
-      name: "stackroom-sitemap",
+      name: "portfolio-sitemap",
       hooks: {
         "astro:build:done": async ({ dir, pages }) => {
           if (!site) return;

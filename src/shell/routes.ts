@@ -11,7 +11,7 @@ export const navigation = {
     articles: "技术文章",
     series: "专题",
     tools: "工具与规范",
-    brand: "栈间",
+    brand: "屏前幕后",
   },
   en: {
     work: "Work",
@@ -20,7 +20,7 @@ export const navigation = {
     articles: "Articles",
     series: "Series",
     tools: "Tools & standards",
-    brand: "Stackroom",
+    brand: "Behind the Screen",
   },
 };
 

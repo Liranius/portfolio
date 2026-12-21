@@ -1,7 +1,10 @@
 ---
 import { locales, navigation, sectionPath, sections } from "../shell/routes";
-import "../shell/site.css";
-import "../shell/not-found.css";
+import SiteBrand from "../components/SiteBrand.astro";
+import siteStyles from "../shell/site.css?inline";
+import notFoundStyles from "../shell/not-found.css?inline";
+
+const heading = { zh: "找不到这个页面", en: "Page not found" };
 ---
 
 <!doctype html>
@@ -10,8 +13,13 @@ import "../shell/not-found.css";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>404 · 栈间 / Stackroom</title>
+    <title
+      data-zh={`404 · ${heading.zh} · ${navigation.zh.brand}`}
+      data-en={`404 · ${heading.en} · ${navigation.en.brand}`}
+    >404 · {navigation.zh.brand} / {navigation.en.brand}</title>
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    {/* eslint-disable-next-line no-restricted-syntax -- Inline only Stylelint-checked CSS until Astro supports per-page bundling for asset failures. */}
+    <style is:inline set:html={siteStyles + notFoundStyles} />
     <script is:inline>
       (() => {
         const root = document.documentElement;
@@ -30,10 +38,7 @@ import "../shell/not-found.css";
   <body data-not-found>
     <header class="wrap lost-bar">
       {locales.map((lang) => (
-        <a class="brand" data-copy={lang} href={sectionPath(lang, "work")}>
-          <img width="32" height="32" src="/mark.svg" alt="" />
-          {navigation[lang].brand}
-        </a>
+        <SiteBrand lang={lang} data-copy={lang} />
       ))}
       <div>
         <button hidden data-language></button>
@@ -71,7 +76,7 @@ import "../shell/not-found.css";
       <div>
         <h1>
           {locales.map((lang) => (
-            <span data-copy={lang}>{lang === "zh" ? "找不到这个页面" : "Page not found"}</span>
+            <span data-copy={lang}>{heading[lang]}</span>
           ))}
         </h1>
         {locales.map((lang) => (
@@ -99,6 +104,8 @@ import "../shell/not-found.css";
       </div>
     </main>
     <script>
+      // Keep the 404 controls usable even if the bundled scripts cannot load.
+      const titles = document.querySelector("title")!.dataset;
       const root = document.documentElement;
       const language = document.querySelector<HTMLButtonElement>("[data-language]")!;
       const color = document.querySelector<HTMLButtonElement>("[data-color]")!;
@@ -107,7 +114,7 @@ import "../shell/not-found.css";
       const dark = () => (root.dataset.theme ? root.dataset.theme === "dark" : system.matches);
       function reflect() {
         const en = root.lang === "en";
-        document.title = en ? "404 · Page not found · Stackroom" : "404 · 找不到这个页面 · 栈间";
+        document.title = titles[en ? "en" : "zh"]!;
         language.textContent = en ? "中文" : "EN";
         language.lang = en ? "zh" : "en";
         language.setAttribute("aria-label", en ? "切换至中文" : "Switch to English");
