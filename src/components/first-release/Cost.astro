@@ -1,0 +1,55 @@
+---
+const en = Astro.params.lang === "en";
+const series = [
+  {
+    name: en ? "Total tokens" : "总 Token 用量",
+    baseline: 6126997.5,
+    skill: 3841481,
+    format: (n: number) => (en ? (n / 1e6).toFixed(3) + " M" : (n / 1e4).toFixed(1) + " 万"),
+  },
+  {
+    name: en ? "Elapsed time" : "平均耗时",
+    baseline: 675.8,
+    skill: 647.5,
+    format: (n: number) => n.toFixed(1) + (en ? " s" : " 秒"),
+  },
+];
+---
+
+<figure class="fr-figure fr-cost" id="cost" aria-labelledby="cost-title">
+  <figcaption>
+    <span class="fr-id">
+      FIG. 03 <i>/</i> VUE
+    </span>
+    <strong id="cost-title">
+      {en ? "Fewer tokens. How much faster?" : "省了多少 Token，又省了多少时间？"}
+    </strong>
+    <span class="fr-sub">
+      {en
+        ? "Same Vue project, same model. Each figure is the average of two runs."
+        : "存量工程接入 · 同一模型 · 每组两次取均值"}
+    </span>
+  </figcaption>
+  {series.map((row) => (
+    <div class="fr-measure">
+      <div class="fr-metric">
+        {row.name}
+        <b>−{((1 - row.skill / row.baseline) * 100).toFixed(2)}%</b>
+      </div>
+      {[row.baseline, row.skill].map((v, i) => (
+        <div class="fr-bar">
+          <span>{en ? (i ? "Use skill" : "Read docs") : i ? "工程 Skill" : "跨仓读规范"}</span>
+          <div aria-hidden="true">
+            <i style={{ width: (v / row.baseline) * 100 + "%" }}></i>
+          </div>
+          <b>{row.format(v)}</b>
+        </div>
+      ))}
+    </div>
+  ))}
+  <div class="fr-note">
+    {en
+      ? "The baseline is the AI reading the standards from another repo. Timings include waiting and exclude my review and any rework."
+      : "各项以跨仓读规范为基准。耗时含执行和等待，未计入独立验收和返工。"}
+  </div>
+</figure>

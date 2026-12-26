@@ -1,0 +1,66 @@
+---
+import { getCollection } from "astro:content";
+import steps from "../../content/articles/first-release/route.json";
+import { articlePath } from "../../shell/routes";
+
+const { lang } = Astro.params;
+if (lang !== "zh" && lang !== "en") throw Error("Missing article language");
+const en = lang === "en";
+const articles = await getCollection("articles");
+const questions = steps.map((step) => {
+  const question = step[lang];
+  if (!step.article) return { ...question, link: undefined };
+  const path = step.article + "/" + lang;
+  const article = articles.find(({ id }) => id === path + ".mdx" || id === path + ".md");
+  if (!article || article.data.status === "preview")
+    throw Error("Missing public article: " + step.article);
+  return {
+    ...question,
+    link: {
+      href: articlePath(step.article, lang),
+      title: article.data.title,
+      sample: article.data.status === "sample",
+    },
+  };
+});
+---
+
+<ol class="fr-route" id="journey" aria-label={en ? "What’s ahead in this series" : "专题阅读路线"}>
+  {questions.map(({ stage, question, link }, i) => (
+    <li class:list={{ "fr-live": link }}>
+      <div class="fr-stage">
+        <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+        {stage}
+      </div>
+      <div class="fr-prompt">
+        {question}
+        {link && (
+          <a href={link.href}>
+            {link.sample && <b>{en ? "Sample" : "样文"}</b>}
+            <span>
+              {link.title.split("，").map((part, index) => (
+                <>
+                  {index > 0 && (
+                    <>
+                      ，<wbr />
+                    </>
+                  )}
+                  {part}
+                </>
+              ))}
+            </span>
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="M2 10h15m-6-6 6 6-6 6" />
+            </svg>
+          </a>
+        )}
+      </div>
+    </li>
+  ))}
+</ol>

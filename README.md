@@ -75,7 +75,7 @@ pnpm dev
 
 运行 `pnpm dev` 后打开 [公开文章列表](http://127.0.0.1:5173/articles/)。首次访问按浏览器语言选择中文或英文。指定语言的链接直接打开对应版本。禁用脚本后，入口提供两种语言的链接。
 
-公开样文可以直接打开[中文实验回放](http://127.0.0.1:5173/zh/articles/verify-checks/#replay)或[英文实验回放](http://127.0.0.1:5173/en/articles/verify-checks/#replay)。
+[AI 时代的软件工程实践](http://127.0.0.1:5173/zh/series/ai-engineering/)从《当 AI 写完第一版之后》开始。直接阅读[中文序言](http://127.0.0.1:5173/zh/articles/first-release/)或[英文序言](http://127.0.0.1:5173/en/articles/first-release/)。财事样文可以直接打开[中文实验回放](http://127.0.0.1:5173/zh/articles/verify-checks/#replay)或[英文实验回放](http://127.0.0.1:5173/en/articles/verify-checks/#replay)。
 
 - 未完成的文章和待开放的专题只放在 Git 忽略的 `src/content/local/articles/` 和 `src/content/local/series/`。运行 `pnpm preview:editorial` 在 [4174 端口](http://127.0.0.1:4174/articles/) 一起预览公开和本地内容。修改后重新运行。预览产物写入 `.cache/editorial/`。没有本地稿件时只显示公开内容。
 - `pnpm test:e2e` 的第二个服务独立加载[虚构测试内容](src/content/examples/)，输出到 `.cache/examples/`。测试默认占用 4173 和 4174 两个端口。要手动看虚构示例，可使用 `node scripts/preview-editorial.mjs 4174 --fixtures`。
@@ -99,11 +99,12 @@ status: preview
 
 标题由布局渲染。二级标题末尾的 `{#start}` 是稳定章节键，改标题或翻译时保留。键以小写字母起头，可包含数字和分隔单词的短横线，避开布局使用的 `main` 和 `section-list`。两份正文的章节键和顺序保持一致。没有二级标题的短文可以省略目录。阅读进度按文章、章节键和章内比例保存在当前标签页，显式锚点优先。
 
-两种语言的状态须一致。`preview` 表示提要，`sample` 表示样文，`published` 表示正式文章。**公开站只生成 `sample` 和 `published`**。首发只收录财事完整样文，保留样文标识。公开站的文章目录、搜索、推荐、专题和站点地图共用筛选结果。专题至少有两篇可读文章时才展示，否则直接列出单篇，文章地址不变。
+两种语言的状态须一致。`preview` 表示提要，`sample` 表示样文，`published` 表示正式文章。**公开站只生成 `sample` 和 `published`**。顺序专题默认从第一篇开始。首篇仍是提要时，编辑预览优先推荐完整样文。公开站的文章目录、搜索、推荐、专题和站点地图共用筛选结果。专题至少有两篇可读文章时才展示，否则直接列出单篇，文章地址不变。
 
 ### 专题和交互
 
 - 专题以 JSON 文件单独存放。`manual` 的 `entries` 按文章 ID 排列，见 [示例读本](src/content/examples/series/demo-guide.json)。持续更新的专题可用 `recent`，条目写作 `{"id":"example","date":"2026-12-16"}`，按实践日期降序显示。仅知月份可写作 `YYYY-MM`，无日期条目排在最后，见[植物观察](src/content/examples/series/demo-log.json)。专题的 `cover` 可提供封面短句 `deck`、扉页短句 `headline`、导语 `intro` 及起读篇目 `origin`。同一篇文章只能收录一次，未被收录的自动列入独立文章。可选字段 `tag` 为分类或章节短标签，`rank` 为独立文章顺序，`related` 为关联文章、工具或 Plumbline 模块 ID。`project` 指定关联作品，`illustration` 指定条目图标，`recommendedFor` 列出需要推荐本文的工具或模块 ID。两种语言的顺序和关联目标应一致。
+- 序言的[双语阅读路线](src/content/articles/first-release/route.json)保留正文中的问题。为已收录的后续文章填写 `article` 后，文末会显示对应的阅读链接。没有全文的问题只显示文字。
 - 嵌入交互时将相应正文写为 MDX。参考[财事样文](src/content/articles/verify-checks/zh.mdx)，两种语言共用同目录的 [实验数据](src/content/articles/verify-checks/experiment.json)。[CheckReplay](src/components/CheckReplay.astro) 在构建时校验参数，按路由选取语言，生成三组可直接阅读的结果。接近视口后再激活 React。新增专属组件时同样提供参数校验、静态结果和恢复测试。MDX 可执行代码，只收录经过审查的仓库内容。
 - `pnpm build` 从 Markdown 语法树生成目录，同时检查译文、章节、专题引用和实际组件渲染。生成的 `/articles.json` 只包含文章元数据、章节与专题关系。新增文章后运行 `pnpm check`，涉及阅读交互时再运行 `pnpm test:e2e`。
 

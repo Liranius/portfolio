@@ -213,6 +213,17 @@ code,
   font-size: 1em;
 }
 
+.prose code:not(pre code, .comparison code) {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.06em 0.32em;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: 0.28em;
+  background: color-mix(in srgb, var(--accent) 8%, var(--paper));
+  color: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  line-height: 1.35;
+}
+
 .copy {
   display: block;
   margin-left: auto;

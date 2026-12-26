@@ -7,6 +7,7 @@ import FieldTrial from "../../components/FieldTrial.astro";
 import { localizedPages, navigation, seriesPath } from "../../shell/routes";
 import tools from "../../shell/tools.json";
 import { statusLabel } from "../../articles/labels";
+import { seriesArticles } from "../../articles/catalog";
 import { readings } from "../../site/readings";
 import { library } from "../../site/library";
 import { blueprint, river } from "../../articles/covers";
@@ -23,7 +24,9 @@ const { lang } = Astro.props;
 const en = lang === "en";
 const t = (zh: string, english: string) => (en ? english : zh);
 const words = navigation[lang];
-const { series, articles } = await library();
+const catalog = await library();
+const { series, articles } = catalog;
+const picks = series.length === 1 ? seriesArticles(catalog, series[0], lang).slice(0, 2) : [];
 const grouped = new Set(series.flatMap((s) => s.entries.map((e) => e.id)));
 const standalone = articles
   .filter((a) => a.lang === lang && !grouped.has(a.id))
@@ -101,6 +104,24 @@ const links = readings(articles, lang);
                     </article>
                   );
                 })}
+                {picks.length > 0 && (
+                  <ol class="series-picks" aria-label={series[0].title[lang]}>
+                    {picks.map((article) => (
+                      <li>
+                        <a href={article.href}>
+                          <span>
+                            {article.status === "published"
+                              ? (article.tag ?? statusLabel(article))
+                              : statusLabel(article)}
+                          </span>
+                          <strong>{article.title}</strong>
+                          <small>{article.description}</small>
+                          <Fragment set:html={icon("arrow")} />
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
             </section>
           )}

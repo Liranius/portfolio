@@ -128,19 +128,19 @@ export function setupReader() {
   const progress = document.querySelector("progress")!;
   const header = document.querySelector("header")!;
   const top = () => header.offsetHeight + 16;
+  // The untitled opening runs from the initial reading line to the first heading.
+  const sectionTop = (index: number) =>
+    sections[index]?.getBoundingClientRect().top ?? top() - scrollY;
   const bottom = (index: number) =>
     sections[index + 1]?.getBoundingClientRect().top ?? article.getBoundingClientRect().bottom;
   function position(): Point {
     const line = top();
     let active = sections.length - 1;
     while (active >= 0 && sections[active].getBoundingClientRect().top > line + 1) active--;
-    const start = sections[active]?.getBoundingClientRect().top ?? -scrollY;
+    const start = sectionTop(active);
     return {
       id: sections[active]?.id ?? "",
-      fraction:
-        active < 0
-          ? 0
-          : Math.min(1, Math.max(0, (line - start) / Math.max(1, bottom(active) - start))),
+      fraction: Math.min(1, Math.max(0, (line - start) / Math.max(1, bottom(active) - start))),
     };
   }
   function update() {
@@ -193,9 +193,9 @@ export function setupReader() {
   const target = location.hash ? { id: location.hash.slice(1), fraction: 0 } : readPoint(key);
   if (!target) return;
   const index = sections.findIndex((h) => h.id === target.id);
-  if (index < 0) return;
+  if (index < 0 && (target.id !== "" || target.fraction === 0)) return;
   const observer = new ResizeObserver(() => {
-    const y = sections[index].getBoundingClientRect().top;
+    const y = sectionTop(index);
     window.scrollTo({
       top: scrollY + y - top() + target.fraction * (bottom(index) - y),
       behavior: "instant",

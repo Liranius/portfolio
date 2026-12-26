@@ -1,0 +1,203 @@
+---
+title: "After AI writes the first version"
+description: "AI had the first feature running in no time. Two days and a fresh chat later, could it handle one small change?"
+status: published
+tag: Introduction
+---
+
+import Kitchen from "../../../components/first-release/Kitchen.astro";
+import Loop from "../../../components/first-release/Loop.astro";
+import Cost from "../../../components/first-release/Cost.astro";
+import Route from "../../../components/first-release/Route.astro";
+
+It all started with a microwave.
+
+Midway through the year, I was working on Smart Cooking. Artificial intelligence wrote all the code. Testing and sign-off still called for a little natural intelligence. Mine, apparently.
+
+We had a pretty clear division of labor. The AI would finish a feature, run whatever checks it could, then hand it over to me. I’d try the whole thing from start to finish. If something went wrong, I’d go back and explain what happened, how to reproduce it and what I’d expected to happen. It would fix the problem. I’d do it all over again.
+
+Every so often, fixing A would break B, just like in the golden age of writing code by hand. 😂
+
+Every trip around that loop cost time and tokens.
+
+Later, digging through the code, I found something even funnier. I’d added a combination microwave oven to my kitchen setup. On mine, you can microwave or you can bake. You can’t do both at once. The AI had taught the scheduler that rule. It had even gone to the trouble of writing a unit test for it. Then I looked at the list of appliances the app actually passed to the scheduler when I asked it to plan dinner.
+
+Empty.
+
+The unit test passed with flying colors. Now all I had to do was persuade one oven to do two jobs at once.
+
+<Kitchen />
+
+I honestly didn’t know whether to laugh or cry. When I led a development team, I spent a fair bit of time getting everyone on the same page about the requirements, the design and how we’d work. I also put a lot of thought into the tooling. I wanted problems to surface early, while we could still fix them without holding up delivery.
+
+Then I got into vibe coding. I’d start a new repo, settle on a tech stack and dive straight into the fun part of figuring out what to build. The tooling and quality checks? I left the whole lot to the AI.
+
+I’d cooked up this mess myself, and here I was complaining about the taste.
+
+Time for a little soul-searching. Quite a lot of it, actually.
+
+## Same autumn wind, different world {#models}
+
+I first tried writing code with AI a little over two years ago. My company had built its own code completion plugin for our IDE. The suggestions were marginally better than ordinary autocomplete, and I got to wait longer for them. I gave it a go and went back to work.
+
+I tried again when chain-of-thought reasoning made language models much better at following a task through to the end. By then, if I could explain what I wanted, the model could write pretty decent code. It still struggled to take a task off my hands and see it through in an existing project.
+
+Then, in late 2025 and early 2026, Claude Opus 4.5 and 4.6 came along and, together with Claude Code, pretty much swept the field. With an agent harness like Claude Code, the model could look around the repo, edit files, run commands and debug its own mistakes when something blew up. That’s when I got into vibe coding in earnest.
+
+I’ve changed how I work with AI several times since.
+
+I started out practicing what you might call wishful programming. I’d make a wish, then roll up my sleeves and fiddle with the code I got back. Some of that was down to how I was using the model. Sometimes I’d just hit the limits of what it could do.
+
+Before long, [Superpowers](https://github.com/obra/superpowers) took off. Make a plan before you touch the code. Use test-driven development (TDD). Bring in subagents to review the work. Right up my alley. The quality of the code improved noticeably once I started using it.
+
+As the models and harnesses improved, the agents I used most got pretty good at planning, breaking the work into tasks and tackling them one by one. On my projects, at least, running the whole Superpowers routine often slowed things down. I’d come full circle. These days we talk through the requirements and the technical approach, and I can generally leave the agent to get on with it.
+
+One thing still bothered me.
+
+Unless I specifically asked at the start of a project, the AI would often skip tools I’d normally set up as a matter of course. Coding style varied from repo to repo, even from file to file. Unit tests and end-to-end tests were hit or miss. Guess who still got to try every feature by hand. So much for saving myself work.
+
+Sure, I could remind it each time. It was starting to feel an awful lot like working with a colleague who’d never heard a word I’d said. 😂
+
+## Technical debt compounds, too {#debt}
+
+AnaStock is a personal project I use to explore quantitative trading. I started it early enough to get the full tour.
+
+The original brief was simple. Fetch daily and weekly stock prices, calculate a few indicators, use a weighted score to pick stocks and show the results on the web. The Python code that processed the data was pretty straightforward. I let the AI decide where everything went and gave it very little thought.
+
+Soon the data feeds alone covered market indices, financial statements, industry classifications and investment themes. I also needed to adjust historical prices for corporate actions. Meanwhile we reworked the strategy engine and added backtesting and live trading. We kept that pace up for months. By the time I stopped to look at the Python code I’d left the AI to organize, it was a glorious mess.
+
+I still owe that project a proper review of the architecture and a thorough cleanup.
+
+Then another big bill came due. I’d been using Superpowers heavily. Design docs and implementation plans alone ran to over a hundred files. We’d distilled parts of them into persistent project memory.
+
+In the space of a few months, the project had changed, the models had changed and the harnesses had changed. Some of those notes were well past their use-by date. Some were reminders to do things the AI now did perfectly well on its own. Whenever a fresh session dug up that history, it ate into the context window. If the agent actually followed an obsolete instruction, I’d have to keep steering it back on course.
+
+Turns out the things you put in place to cut down on maintenance need maintaining.
+
+## How I got sidetracked by software engineering {#workflow}
+
+Last year I started writing down what I’d learned building software and managing teams. I’ve been at it on and off ever since. I wanted to get it straight in my own head and see how much of it would carry over to other projects and other teams.
+
+By September, I’d been using AI on real projects for over six months. I’d run into certain problems several times. I’d also solved them several times, a little differently each time. I decided to make a project of it. I’d work through the problems systematically, see how far my experience would get me and learn a few things along the way.
+
+I gave the project about as literal a name as I could think of, `ai-workflow-research`.
+
+We did start out talking about AI workflows. How do you start a new project with AI? What changes when you bring it into an existing one? Which parts of the job can you hand over? And once you’ve designed a workflow, how do you tell if it’s any good?
+
+There’s a line in the very first document I checked in.
+
+> For new projects, the evaluation must include a change to the requirements after the initial implementation.
+
+Finish the first version. Close the session. Come back a couple of days later, start a fresh session and ask for a change. See if fixing A still breaks B.
+
+Getting it right once could be luck. Getting it right every time takes some doing.
+
+When the time came to try the workflow on a real project, though, I stopped. I didn’t have a good test case yet. I hadn’t even worked out what sort of engineering setup I wanted on a project where AI wrote the code. My lovely workflow was still very much up in the air.
+
+Meanwhile, I had quite a backlog of engineering problems. I put the workflow experiments on hold and went back to settle a few old debts.
+
+On the projects I’d coded by hand, the old standbys had served me well. Static analysis, project templates, automated tests. Developers knew their way around them and the ecosystems were mature. Once you’d spelled out a rule and configured the tool properly, it applied the same check whoever wrote the code. Put it in CI and nobody had to remember to run it.
+
+The work was in setting it all up and keeping it working. Someone had to research the rules, configure the tools and write the tests. Change the structure of the project and you’d have to revisit the lot. And when the syntax and types were perfectly valid but the business logic was wrong, static analysis alone often couldn’t help you.
+
+AI, as it happens, is pretty good at reading its way into an unfamiliar codebase. Ask it to trace the knock-on effects of a change to A. If it spots a risk to B, have it write a regression test for B. Next time anyone touches that code, just run the test. Neither of us has to do the detective work all over again.
+
+The more I thought about it, the better the two seemed to fit together.
+
+And that’s how a repo called `ai-workflow-research` ended up studying good old-fashioned software engineering.
+
+<Loop />
+
+## Solid foundations, sound sleep {#foundation}
+
+The plan was to get the tooling right for a single-package frontend app first, then tackle a full-stack repo with multiple packages, then branch out into other stacks I use regularly. Tools need something to run against, so I built working reference projects to try them out on. There were two jobs I wanted to keep for myself.
+
+First, I’d have the final say on the tools.
+
+Some choices I’d made many times before. Tools like commitlint for commit messages and Stylelint for stylesheets had been around long enough to earn my trust. I’d start by listing my usual picks, then ask the AI what I’d missed and whether there were better options.
+
+When I wasn’t sure which way to go, we’d design an experiment together and try the alternatives. How do you keep project memory up to date automatically, for instance? I compared several approaches, settled on [Basic Memory](https://github.com/basicmachines-co/basic-memory) for managing project knowledge, reused its [companion skills](https://github.com/basicmachines-co/basic-memory-skills) and added the pieces we needed to look things up and keep the notes current.
+
+Second, I’d check the results myself.
+
+The AI had already installed the dependencies, built the reference projects and run the tests. It had even planted a few mistakes to see whether the tools would catch them. But if all of that happened in the agent’s environment and all I saw at sign-off was a summary in the chat, I could easily miss what was hiding in the details.
+
+Remember Smart Cooking? The first time we applied the engineering standards to it, I found that both commitlint and Stylelint were missing. Both worked just fine in the reference project.
+
+I went back to [the maintenance notes](https://github.com/Liranius/smart-cooking/blob/499ce03bff9e66b312108cb752d4242026e1b15ed7a6f94c2762fc1997a0edec/docs/engineering-maintenance.md#L14). The AI had a perfectly reasonable explanation. For the time being, the maintainer would review commit messages by hand. We could revisit commitlint once the team grew.
+
+The maintainer was me. I’d delegated a job to the AI and it had delegated one right back.
+
+I checked the tooling list. Sure enough, both entries said “as needed.”
+
+Needed by whom? Who decides? And on what grounds?
+
+We [added both tools](https://github.com/Liranius/smart-cooking/commit/ebff84e9c741fbdc37f5487520074792991760e2b33cd5299439cc22bc7ae0e4) to Smart Cooking that same day. We later revised the standards. Every project would use commitlint to check commit messages. If a project had any styles Stylelint could actually lint, it would use Stylelint, too. Yes, that included styles tucked away in Vue single-file components.
+
+## DRY applies to project setup, too {#reuse}
+
+That took care of one repo. Then I looked at the rest of them.
+
+How many tokens would it take to have the AI read the standards from scratch in every repo, set everything up, go through the checklist line by line and keep fixing whatever it missed? Never mind the tokens. I’d have to give the same spiel to the agent in every project. And the next time I revised the standards, would I have to make the rounds again?
+
+I’d sat through enough meetings to know how much time a team could spend just getting everyone on the same page. Was I really about to start holding those meetings with my agents?
+
+Hang on. A procedure I have to run over and over again? I know what to do with one of those. Don’t Repeat Yourself.
+
+Out came `skill-creator`. I took the steps an agent should follow when it takes over a repo, from figuring out what’s there to making changes and verifying the results, and packaged them up as an engineering skill.
+
+At this point you might reasonably ask, “Didn’t you just say the whole Superpowers routine was slowing you down? And now you’re writing your own skills?”
+
+Fair question. The AI keeps getting better at organizing its own work. It still can’t guess what I want the finished job to look like, especially the bits I had to learn the hard way.
+
+Of everything to come out of this little research project so far, I’m happiest with the standards and the skill that grew out of them.
+
+## So, did it work? {#evidence}
+
+With the skill, I applied the first round of changes to five projects in half an evening. Back when I was running a team, just working out who could take on those five projects and when would have been a headache.
+
+What counted as a first pass depended on what each project already had in place. In Smart Cooking, most of it was about managing project knowledge and defining workspace boundaries. In [FinEvent](https://github.com/Liranius/finevent), we also added checks specifically for the frontend.
+
+FinEvent has a suite of browser tests for its Varlet UI. Before we applied the standards, 120 tests passed. Afterward, 120 tests passed. Hard to tell from those numbers what we’d accomplished with all that fuss.
+
+All 120 tests really had been running the whole time. But who was checking the test code?
+
+I had the AI sneak the same mistake into the same test file in both versions. It assigned a number to a constant explicitly typed as a string. Then I ran the project’s type check from the repo root.
+
+On the old version, the check passed. On the new one, TypeScript reported `TS2322` and pointed straight at the line we’d changed. I undid the mistake and the check passed again.
+
+It turned out the original type check I’d been running from the repo root had never looked at that test file.
+
+Which brings me back to the two things all that rework was costing me. Time and tokens.
+
+I ran a comparison on my machine, applying the standards to an existing Vue project. In one setup, the AI read the standards directly from another repo. In the other, it used the engineering skill. Same model, two runs each. With the skill, total token use dropped by about 37% on average. Average elapsed time went from 676 seconds to 648. A saving of 28 seconds.
+
+Then I checked the results. Both runs with the skill had missed the same requirement. My standards require each app in an Nx workspace to list its direct runtime dependencies in its own package manifest.
+
+Could I spot the omission and get the AI to fix it in 28 seconds?
+
+<Cost />
+
+The revolution, comrades, is still a work in progress.
+
+## What comes next {#next}
+
+As I write this, I keep thinking about that pile of documents I still need to clean up in AnaStock. Give it a few months. Will today’s standards and skills be next on the pile?
+
+Some of them probably will. Right now, an agent can forget a project decision the moment I start a new session. That makes it worth my while to set up tools to manage project memory. If the day comes when the agent can take care of that itself, I’ll be delighted to have one less thing to maintain.
+
+I’d like the lessons behind those decisions to stick around a little longer.
+
+Say I start a fresh session a few months from now and ask the AI to add retries when a request to a new endpoint times out. It digs through the code and finds three precedents. Oh, good. Never retry. Retry once. Retry five times. All three are in use. I’d like it to be able to dig up the reasoning behind those decisions, work out when each one applies and then decide which example to follow this time.
+
+That’s how this series came about. I’ll follow a project from kickoff through development, delivery and maintenance. Along the way I’ll share the choices I made, the detours I took, how I checked whether things worked and what I learned.
+
+<Route />
+
+But first, let’s go back to the moment before the AI writes that first version.
+
+Suppose I’m starting a new project today. We’ve picked a stack and talked through the requirements. The AI asks, “Anything else you’d like to add?”
+
+The old me would probably have said, “Nope. Go for it.”
+
+**These days, I’m afraid I’ve got quite a bit to add.**

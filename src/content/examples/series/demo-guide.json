@@ -4,5 +4,5 @@
     "en": "Sample reader"
   },
   "order": "manual",
-  "entries": ["demo-bookmark", "verify-checks"]
+  "entries": ["demo-bookmark", "demo-fold"]
 }

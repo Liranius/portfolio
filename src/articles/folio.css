@@ -521,7 +521,10 @@
     }
 
     .manual .frontispiece h1:lang(zh) {
+      max-width: 62%;
       font-size: clamp(24px, 6.6vw, 35px);
+      word-break: normal;
+      text-wrap: balance;
     }
 
     .index-bar span {

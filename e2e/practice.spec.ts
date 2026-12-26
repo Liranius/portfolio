@@ -27,7 +27,7 @@ test("分组、视图、财事复验和抽屉关闭后的焦点", { tag: "@edito
   await page.goto("/zh/practice/");
   await expect(page.locator(".essays article")).toHaveCount(1);
   await page.locator("[data-kind=journal]").click();
-  await expect(page.locator("#gallery article:visible")).toHaveCount(3);
+  await expect(page.locator("#gallery article:visible")).toHaveCount(4);
   await page.locator("[data-kind=kit]").click();
   await expect(page.locator("#gallery article:visible")).toHaveCount(7);
   await page.locator("[data-trial=after]").click();
@@ -56,10 +56,7 @@ test(
     await page.goto("/zh/practice/");
     await page.locator("#demo-guide a").click();
     await expect(page.locator("[data-chapter]")).toHaveCount(2);
-    await expect(page.locator(".start-reading")).toHaveAttribute(
-      "href",
-      "/zh/articles/verify-checks/",
-    );
+    await expect(page.locator(".start-reading")).toHaveAttribute("href", "/zh/articles/demo-fold/");
     await page.locator('[data-chapter="demo-bookmark"]').click();
     await expect(page.locator(".related-resource")).toHaveAttribute(
       "href",

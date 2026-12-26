@@ -50,13 +50,20 @@ test("公共资源加载失败时，404 保留状态码、主题和语言，能�
   await expect(page.locator("#advance")).toBeEnabled();
 });
 
-test("首发只展示完整文章，搜索、作品、工具和自述中的关联入口一致", async ({ page }) => {
+test("公开专题只收录完整文章，搜索、工具和自述中的关联入口一致", async ({ page }) => {
   await page.goto("/zh/practice/");
-  await expect(page.locator("#gallery .features")).toHaveCount(0);
-  await expect(page.locator(".essays article")).toHaveCount(1);
+  await expect(page.locator("#gallery .features article")).toHaveCount(1);
+  await expect(page.locator(".essays")).toHaveCount(0);
   await page.locator("[data-kind=journal]").click();
   await expect(page.locator("#gallery article:visible")).toHaveCount(1);
-  await page.locator("#verify-checks a").click();
+  const picks = page.locator(".series-picks a");
+  await expect(picks).toHaveCount(2);
+  await expect(picks.first()).toHaveAttribute("href", "/zh/articles/first-release/");
+  await expect(picks.last()).toHaveAttribute("href", "/zh/articles/verify-checks/");
+  await page.locator("#ai-engineering a").click();
+  await expect(page.locator("[data-chapter]")).toHaveCount(2);
+  await expect(page.locator('[data-status="preview"]')).toHaveCount(0);
+  await page.locator('[data-chapter="verify-checks"]').click();
   await expect(page.locator(".kicker")).toContainText("样文");
   await page.locator(".related-resource").click();
   await expect(page.locator("[data-module=standards]")).toHaveAttribute("aria-pressed", "true");
@@ -70,7 +77,11 @@ test("首发只展示完整文章，搜索、作品、工具和自述中的关�
   await page.locator("[data-switch-lang]").click();
   await page.locator('.primary-nav a[href="/en/about/"]').click();
   await page.locator(".bio-workflow a").click();
-  await expect(page).toHaveURL(/\/en\/articles\/verify-checks\/$/);
+  await expect(page).toHaveURL(/\/en\/series\/ai-engineering\/$/);
+  await expect(page.locator(".start-reading")).toHaveJSProperty(
+    "href",
+    new URL("/en/articles/verify-checks/", page.url()).href,
+  );
   await page.locator("[data-search]").click();
   const box = page.getByRole("combobox");
   await box.fill("Mixing colors");

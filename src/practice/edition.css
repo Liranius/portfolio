@@ -39,6 +39,72 @@
     gap: 20px;
   }
 
+  /* A single series leaves room for two direct links next to its cover. */
+  .series-picks {
+    display: grid;
+    list-style: none;
+    padding: 0 0 0 16px;
+    margin: 0;
+    align-content: center;
+  }
+
+  .series-picks li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .series-picks a {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 20px;
+    padding: 16px 0;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .series-picks span {
+    font: 500 13px/1.5 var(--mono);
+    color: var(--accent);
+  }
+
+  .series-picks strong {
+    font-size: 18px;
+    line-height: 1.45;
+  }
+
+  .series-picks small {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .series-picks .symbol {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    color: var(--muted);
+  }
+
+  .series-picks :where(a:focus-visible, a:hover) strong {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .compact .series-picks {
+    padding: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .compact .series-picks li + li {
+    border: 0;
+  }
+
+  .compact .series-picks small {
+    display: none;
+  }
+
   .instruments .shelf-items {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0 3%;
@@ -624,6 +690,28 @@
   }
 
   @media (width <= 940px) {
+    .edition .series-picks {
+      padding: 0;
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    .edition .series-picks li + li {
+      border-top: 1px solid var(--line);
+    }
+
+    .series-picks small {
+      display: none;
+    }
+
+    .series-picks strong {
+      font-size: 16px;
+    }
+
+    .series-picks a {
+      padding: 12px 0;
+    }
+
     .feature {
       grid-template-columns: 1fr;
       gap: 13px;

@@ -109,7 +109,7 @@ test("从关于我进入工程实践，等待时各组保留最后一次操作",
     await expect(control).not.toHaveAttribute("aria-busy");
   }
   await expect(page.locator(".trial-rows:visible")).toContainText("已拦截");
-  await expect(page.locator(".essays")).toBeHidden();
+  await expect(page.locator(".features")).toBeHidden();
 });
 
 test("工具页接管时替换节点仍保留模板和所选文件", async ({ page }) => {

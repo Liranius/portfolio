@@ -46,8 +46,8 @@ test(
     await page.goto("/articles/");
     await expect(page).toHaveURL(/\/zh\/articles\/$/);
     await page.getByRole("link", { name: /示例读本/ }).click();
-    await page.getByRole("link", { name: /按规范整改/ }).click();
-    await expect(page).toHaveURL(new RegExp(replay + "$"));
+    await page.getByRole("link", { name: /折个书角/ }).click();
+    await expect(page).toHaveURL(/\/zh\/articles\/demo-fold\/$/);
   },
 );
 
@@ -130,8 +130,137 @@ test("中英切换按章节和相对进度续读，显式锚点优先", async ({
   await expect(page.locator('.outline a[href="#map"]')).toHaveAttribute("aria-current", "location");
 });
 
+test("序言首节之前的排程图在切换语言和专题续读后仍在视口内", async ({ page }) => {
+  await page.goto("/zh/articles/first-release/");
+  await expect(page.locator("progress")).toBeVisible();
+  const kitchen = page.locator("#kitchen");
+  await kitchen.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await switchInPlace(page);
+  await expect(page).toHaveURL(/\/en\/articles\/first-release\/$/);
+  await expect(kitchen).toBeInViewport();
+  await page.goto("/en/series/ai-engineering/");
+  await expect(page.locator(".start-reading")).toContainText("Continue reading");
+  await page.locator(".start-reading").click();
+  await expect(kitchen).toBeInViewport();
+});
+
+test("专题首读序言，排程可键盘切换，切换语言后沿阅读路线进入样文并续读", async ({ page }) => {
+  await page.goto("/zh/articles/");
+  await page.getByRole("link", { name: /AI 时代的软件工程实践/ }).click();
+  const start = page.locator(".start-reading");
+  await expect(start).toHaveAttribute("href", "/zh/articles/first-release/");
+  await expect(start).toContainText("开始阅读");
+  await expect(page.locator(".from-start")).toHaveAttribute("href", replay);
+  await start.click();
+  await expect(page.locator(".kicker")).toContainText("技术文章");
+  await expect(page.locator(".prose h1")).toHaveText("当 AI 写完第一版之后");
+  await expect(page.locator(".prose h2")).toHaveCount(7);
+  await expect(page.locator(".fr-plate li")).toHaveCount(3);
+  const original = page.getByRole("radio", { name: "原页面排程" });
+  await expect(original).toBeChecked();
+  const oven = page.locator("#kitchen");
+  const height = await oven.evaluate((el) => el.getBoundingClientRect().height);
+  await original.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "补传设备复算" })).toBeChecked();
+  await expect(oven.locator(".fr-replay")).toBeVisible();
+  await expect(oven.locator(".fr-replay")).toContainText("180");
+  await expect(oven.locator(".fr-original")).toBeHidden();
+  await expect(oven.evaluate((el) => el.getBoundingClientRect().height)).resolves.toBe(height);
+  expect(await horizontalOverflow(page)).toBe(false);
+  await revealOutline(page);
+  await page.locator('.outline a[href="#workflow"]').click();
+  const section = page.locator('.outline a[href="#workflow"]');
+  await expect(section).toHaveAttribute("aria-current", "location");
+  await switchInPlace(page);
+  await expect(page.locator("h1")).toHaveText("After AI writes the first version");
+  await expect(section).toHaveAttribute("aria-current", "location");
+  await expect(page.locator("#workflow")).toBeInViewport();
+  await expect(page.locator(".fr-metric b")).toHaveText(["−37.30%", "−4.19%"]);
+  await expect(page.locator(".fr-route li")).toHaveCount(8);
+  const follow = page.locator(".fr-route a");
+  await expect(follow).toHaveAttribute("href", "/en/articles/verify-checks/");
+  await expect(follow).toContainText("Sample");
+  await follow.click();
+  await expect(page.locator(".kicker")).toContainText("Sample");
+  await page.locator(".rail .back").click();
+  await expect(start).toHaveJSProperty(
+    "href",
+    new URL("/en/articles/verify-checks/", page.url()).href,
+  );
+  await expect(start).toContainText("Continue reading");
+  await expect(page.locator('[data-chapter="verify-checks"] small')).toHaveText([
+    "Full sample",
+    "Last read",
+  ]);
+  await expect(page.locator(".from-start")).toHaveJSProperty(
+    "href",
+    new URL("/en/articles/first-release/", page.url()).href,
+  );
+});
+
+test("搜索可直达正式文章，交互切页后重新生效", async ({ page }) => {
+  await page.goto("/en/practice/");
+  await page.locator("[data-search]").click();
+  const box = page.getByRole("combobox");
+  await box.fill("After AI writes");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/en\/articles\/first-release\/$/);
+  await page.locator("#loop").scrollIntoViewIfNeeded();
+  await expect(page.locator(".fr-plate")).toHaveClass(/fr-draw/);
+  await page.locator(".rail .back").click();
+  await page.locator(".start-reading").click();
+  await page.locator("#loop").scrollIntoViewIfNeeded();
+  await expect(page.locator(".fr-plate")).toHaveClass(/fr-draw/);
+});
+
 test.describe("无脚本降级", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("窄屏行内代码有独立底色，短名称保持完整，长标识符在正文内折行", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.goto("/zh/articles/first-release/");
+    const name = page.locator(".prose p code").first();
+    await expect(name).toHaveText("ai-workflow-research");
+    await expect(name).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const lines = () =>
+      name.evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return new Set(Array.from(range.getClientRects(), (rect) => rect.top)).size;
+      });
+    expect(await lines()).toBe(1);
+    await name.evaluate((node) => {
+      node.textContent = "VeryLongIdentifier".repeat(10);
+    });
+    expect(await lines()).toBeGreaterThan(1);
+    expect(await horizontalOverflow(page)).toBe(false);
+    await page.goto(replay);
+    await expect(page.locator(".prose pre code").first()).toHaveCSS(
+      "background-color",
+      "rgba(0, 0, 0, 0)",
+    );
+  });
+
+  test("序言在无脚本窄屏保留双语图示、排程切换和续读链接", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.goto("/en/articles/first-release/");
+    await expect(page.locator(".fr-figure")).toHaveCount(3);
+    await expect(page.locator(".fr-original")).toContainText("120");
+    await page.getByRole("radio", { name: "Scheduler only" }).check();
+    await expect(page.locator(".fr-replay")).toBeVisible();
+    await expect(page.locator(".fr-replay")).toContainText("180");
+    await expect(page.locator(".fr-replay")).toContainText("oven");
+    await expect(page.locator(".fr-plate")).toContainText("regression test");
+    await expect(page.locator(".fr-bar")).toHaveCount(4);
+    expect(await horizontalOverflow(page)).toBe(false);
+    await page.locator("[data-switch-lang]").click();
+    await expect(page.locator(".fr-route li")).toHaveCount(8);
+    await expect(page.locator(".fr-route a")).toHaveAttribute("href", replay);
+    await expect(page.locator(".fr-original")).toBeVisible();
+    await expect(page.locator(".fr-plate")).toContainText("补回归测试");
+    expect(await horizontalOverflow(page)).toBe(false);
+  });
 
   test(
     "双语正文、实验记录、结论和普通提要均由静态 HTML 提供",

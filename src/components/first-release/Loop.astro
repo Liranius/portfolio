@@ -1,0 +1,168 @@
+---
+const en = Astro.params.lang === "en";
+const steps = en
+  ? [
+      ["Trace the change", "The AI spots a change to A that could break B."],
+      ["Write a test", "The AI adds a regression test for B."],
+      ["Run it in CI", "Next time A changes, CI runs the test for B."],
+    ]
+  : [
+      ["追查影响", "AI 顺着调用关系，", "发现改 A 可能影响 B。"],
+      ["补回归测试", "把 B 要保留的行为", "写成一条回归测试。"],
+      ["接入 CI", "下次再改 A，CI 就会", "自动跑这条测试。"],
+    ];
+---
+
+<figure class="fr-figure fr-loop" id="loop" aria-labelledby="loop-title">
+  <figcaption>
+    <span class="fr-id">
+      FIG. 02 <i>/</i> AI × CI
+    </span>
+    <strong id="loop-title">
+      {en ? "How do we keep the next fix from breaking B?" : "同一个坑，怎么少踩一次？"}
+    </strong>
+  </figcaption>
+  <div class="fr-plate">
+    <svg class="fr-defs" width="0" height="0" aria-hidden="true">
+      <defs>
+        <pattern
+          id="fr-hatch"
+          width="5"
+          height="5"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(32)"
+        >
+          <path d="M0 0V5" stroke="#8edcc5" stroke-width="1.4" opacity=".55" />
+        </pattern>
+        <linearGradient id="fr-teal" x1="0%" x2="100%" y1="0%" y2="90%">
+          <stop stop-color="#aedecf" />
+          <stop offset="1" stop-color="#42d8b1" />
+        </linearGradient>
+        <g id="fr-plinth" stroke="#6ca99e" stroke-linejoin="round" stroke-width="1">
+          <path d="M9 75 72 43 135 75 72 107Z" fill="#173c43" />
+          <path d="M9 75v6l63 32v-6Z" fill="url(#fr-hatch)" />
+          <path d="M72 107v6l63-32v-6Z" fill="#102a32" />
+          <path d="m25 75 47-24 47 24-47 24Z" fill="none" opacity=".72" stroke-dasharray="2 4" />
+        </g>
+        <g id="fr-block" stroke="#adf9e6" stroke-linejoin="round">
+          <path d="M0 0 23-12 46 0 23 12Z" fill="url(#fr-teal)" />
+          <path d="M0 0v24l23 12V12Z" fill="#218776" />
+          <path d="M23 12v24l23-12V0Z" fill="#15535a" />
+          <path d="M23 12v24l23-12V0Z" fill="url(#fr-hatch)" stroke="none" />
+        </g>
+      </defs>
+    </svg>
+    <ol>
+      {steps.map(([name, first, second], i) => (
+        <li>
+          <div class="fr-graphic" aria-hidden="true">
+            <svg viewBox="0 0 144 120" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <use href="#fr-plinth" />
+              {i === 0 && (
+                <>
+                  <path
+                    d="M21 46V25l42-21 58 30v36M73 107V12"
+                    stroke="#76ada9"
+                    stroke-dasharray="3 4"
+                    opacity=".7"
+                  />
+                  <use href="#fr-block" x="20" y="32" />
+                  <path d="m38 36 5-9 6 8m-8-3h6" stroke="#0c3539" stroke-width="2" />
+                  <path
+                    class="fr-trace"
+                    d="m42 68 16 8 43-22V36"
+                    stroke="#ffd498"
+                    stroke-width="2"
+                  />
+                  <circle cx="58" cy="76" r="3" fill="#ffd498" />
+                  <use href="#fr-block" x="74" y="53" />
+                  <path d="M92 49v8h6q7-2 1-4 5-4-2-4Zm0 4h6" stroke="#0c3539" stroke-width="2" />
+                  <path d="m66 32 16-8 16 8v8" stroke="#ffd498" stroke-width="2" class="fr-trace" />
+                  <path d="m94 37 4 4 4-4" stroke="#ffd498" stroke-width="2" />
+                </>
+              )}
+              {i === 1 && (
+                <>
+                  <g transform="matrix(1 .49 0 1 40 4)" stroke="#a3f1df">
+                    <path d="M-8 11v60l58 0 9-8-5-60H1Z" fill="#153b44" />
+                    <path d="M-8 11h58v60H-8Z" fill="url(#fr-hatch)" />
+                    <rect x="0" width="58" height="64" rx="3" fill="#1c5958" />
+                    <path d="M0 12h58" stroke-width="1" />
+                    <path d="M6 6h1m5 0h1m5 0h1" stroke-width="2" />
+                    <path
+                      d="M8 22h30m-25 8h36m-36 8h20M8 50h15"
+                      stroke="#c5faed"
+                      stroke-width="2.6"
+                    />
+                  </g>
+                  <circle cx="100" cy="74" r="16" fill="#09232d" stroke="#95ecd5" />
+                  <path class="fr-trace" d="m92 74 6 6 11-13" stroke="#91ffdc" stroke-width="3" />
+                </>
+              )}
+              {i === 2 && (
+                <>
+                  <path
+                    d="M31 80V34l65-33 10 5v44L95 56V20L52 42v36l-10 6Z"
+                    stroke="#99dfcd"
+                    fill="#174b51"
+                  />
+                  <path d="m31 34 11 6 64-34L96 1Z" fill="url(#fr-teal)" stroke="#a5e9d7" />
+                  <path d="M42 84V40l64-34v45" stroke="#96f4d5" />
+                  <path d="M31 80V34l11 6v44Z" fill="url(#fr-hatch)" stroke="#9ae5d2" />
+                  <path d="M18 60 40 71m13 7 45 22" stroke="#a2e0cc" stroke-dasharray="3 4" />
+                  <path d="M66 45 90 33l24 12-24 12Z" fill="url(#fr-teal)" stroke="#aeffeb" />
+                  <path d="M66 45v32l24 12V57Z" fill="#27776c" stroke="#b9fff0" />
+                  <path d="M90 57v32l24-12V45Z" fill="#104e53" stroke="#b9fff0" />
+                  <path class="fr-trace" d="m96 70 5 4 8-17" stroke="#aeffdc" stroke-width="3" />
+                </>
+              )}
+            </svg>
+          </div>
+          <div>
+            <b>
+              <span>0{i + 1}</span>
+              {name}
+            </b>
+            <div class="fr-desc">
+              <span>{first}</span>
+              {second && <span>{second}</span>}
+            </div>
+          </div>
+          {i < 2 && (
+            <svg
+              class="fr-arrow"
+              width="40"
+              height="14"
+              viewBox="0 0 40 14"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path d="M1 7h36m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.6" />
+            </svg>
+          )}
+        </li>
+      ))}
+    </ol>
+  </div>
+</figure>
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const plate = document.querySelector(".fr-plate");
+    if (
+      !plate ||
+      !("IntersectionObserver" in window) ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        plate.classList.add("fr-draw");
+        observer.disconnect();
+      },
+      { threshold: 0.3 },
+    );
+    observer.observe(plate);
+    document.addEventListener("astro:before-swap", () => observer.disconnect(), { once: true });
+  });
+</script>
