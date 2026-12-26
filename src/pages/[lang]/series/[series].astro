@@ -24,13 +24,15 @@ const List = ordered ? "ol" : "ul";
 const headline = (series.cover?.headline ?? series.cover?.deck)?.[lang];
 const intro = series.cover?.intro[lang] ?? articles[0].description;
 const sample = articles.find((a) => a.status === "sample");
-const first = ordered && sample ? sample : articles[0];
+// Only lead with a sample while the introduction is still an editorial preview.
+const first = ordered && articles[0].status === "preview" && sample ? sample : articles[0];
 const start = ordered
   ? articles[0]
   : (articles.find((a) => a.id === series.cover?.origin) ?? articles.at(-1)!);
+const secondary = ordered && first === start ? sample : start;
 const count = articles.length;
 const label =
-  ordered && sample
+  ordered && first.status === "sample"
     ? t("阅读样文", "Read sample")
     : ordered
       ? t("开始阅读", "Start reading")
@@ -51,7 +53,9 @@ const label =
             {t(count + " 篇", count + (ordered ? " essays" : " notes"))}
             {!ordered && <span class="cadence">·　{t("不定期更新", "Occasional updates")}</span>}
           </div>
-          <h1 id="series-title">{title}</h1>
+          <h1 id="series-title">
+            {ordered && !en ? title.split(/(?<=的)/u).map((part) => <span>{part}</span>) : title}
+          </h1>
           {headline && <p class="deck">{headline}</p>}
           <p>{intro}</p>
           <div class="jacket-links">
@@ -59,10 +63,14 @@ const label =
               <span>{label}</span>
               <Fragment set:html={icon("arrow")} />
             </a>
-            {first !== start && (
-              <a class="from-start" href={start.href}>
+            {secondary && secondary !== first && (
+              <a class="from-start" href={secondary.href}>
                 <span>
-                  {ordered ? t("从序言开始", "Introduction") : t("从起点读起", "Origin story")}
+                  {!ordered
+                    ? t("从起点读起", "Origin story")
+                    : secondary === sample
+                      ? t("阅读样文", "Read sample")
+                      : t("从序言开始", "Introduction")}
                 </span>
                 <Fragment set:html={icon("chevron")} />
               </a>
@@ -123,7 +131,7 @@ const label =
       const link = Array.from(root.querySelectorAll<HTMLAnchorElement>("[data-chapter]")).find(
         (a) => a.dataset.chapter === id,
       );
-      if (!link) return;
+      if (!link || link.classList.contains("last-read")) return;
       const en = document.documentElement.lang === "en";
       const main = root.querySelector<HTMLAnchorElement>(".start-reading")!;
       const secondary = root.querySelector<HTMLAnchorElement>(".from-start");
@@ -135,7 +143,7 @@ const label =
       main.querySelector("span")!.textContent = en ? "Continue reading" : "继续阅读";
       link.classList.add("last-read");
       const title = link.querySelector("strong")!;
-      const badge = title.querySelector("small") ?? document.createElement("small");
+      const badge = document.createElement("small");
       badge.textContent = en ? "Last read" : "上次阅读";
       title.append(badge);
     });

@@ -1,0 +1,83 @@
+[
+  {
+    "zh": {
+      "stage": "工程建设",
+      "question": "开项目时，哪些事得提前约定，哪些可以留给 AI 临场决策？"
+    },
+    "en": {
+      "stage": "Setup",
+      "question": "When I start a project, what do we need to agree on up front? What can I leave to the AI to figure out as it goes?"
+    }
+  },
+  {
+    "zh": {
+      "stage": "需求理解",
+      "question": "第二个需求来了，旧代码还在，方案却改过几轮，AI 怎么知道我们后来改了主意？"
+    },
+    "en": {
+      "stage": "Requirements",
+      "question": "The next request comes in. The old code is still there, but the design has changed several times since then. How will the AI know we changed our minds?"
+    }
+  },
+  {
+    "zh": {
+      "stage": "方案设计",
+      "question": "方案定下来，准备动手重构，有没有办法提前猜到它最容易改错的地方？"
+    },
+    "en": {
+      "stage": "Design",
+      "question": "We’ve settled on a design and we’re about to refactor. Can I predict where the AI is most likely to slip up?"
+    }
+  },
+  {
+    "zh": {
+      "stage": "开发验收",
+      "question": "代码写完了，检查全绿，我就可以签收了吗？"
+    },
+    "en": {
+      "stage": "Sign-off",
+      "question": "The code’s written. Every check is green. Can I sign off?"
+    },
+    "article": "verify-checks"
+  },
+  {
+    "zh": {
+      "stage": "交付运维",
+      "question": "做一次灾难恢复演练，备份里的 18 张表都核对上了。那个刚刚收到“预约成功”提示的用户，还能查到自己的预约吗？"
+    },
+    "en": {
+      "stage": "Recovery",
+      "question": "In a disaster recovery drill, all 18 tables in the backup check out. Can the person who just saw “Booking confirmed” still find their booking?"
+    }
+  },
+  {
+    "zh": {
+      "stage": "经验沉淀",
+      "question": "事后复盘，一次管用的经验，值不值得写进 Skill，推广到其他项目？"
+    },
+    "en": {
+      "stage": "Reuse",
+      "question": "Something worked well once. Is it worth turning into a skill and taking to other projects?"
+    }
+  },
+  {
+    "zh": {
+      "stage": "效果评估",
+      "question": "用上新工具，Token 省了不少，开发效率真的提高了吗？"
+    },
+    "en": {
+      "stage": "Evaluation",
+      "question": "We’re using fewer tokens. Are we getting more done?"
+    }
+  },
+  {
+    "zh": {
+      "stage": "结语",
+      "question": "最后，我还想聊聊自己。当 AI 接管了越来越多的开发工作，作为开发者，我还有哪些事应当亲力亲为？"
+    },
+    "en": {
+      "stage": "Afterword",
+      "question": "Finally, a question for myself. As AI takes on more and more of the development work, which parts of the job should I still be doing myself?"
+    }
+  }
+]

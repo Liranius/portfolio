@@ -1,0 +1,18 @@
+{
+  "title": {
+    "zh": "AI 时代的软件工程实践",
+    "en": "Software Engineering in the Age of AI"
+  },
+  "order": "manual",
+  "cover": {
+    "deck": {
+      "zh": "第二个需求，才是对第一版的考验。",
+      "en": "The next feature puts the first release to the test."
+    },
+    "intro": {
+      "zh": "当 AI 能很快交出第一版，接手的人怎样知道该保留什么，又该怀疑什么？我把几次项目里的取舍和对照实验，按从搭建工程到交付复盘的顺序写下来。",
+      "en": "Once AI ships a first draft, how do we decide what to keep and what to question? These experiments follow a project from setup through delivery and review."
+    }
+  },
+  "entries": ["first-release", "verify-checks"]
+}

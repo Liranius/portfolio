@@ -173,7 +173,7 @@ test(
     await page.getByRole("button", { name: "Before AI" }).click();
     await expect(roles).toHaveText(before);
     await page.locator(".bio-workflow a").click();
-    await expect(page).toHaveURL(/\/en\/series\/demo-guide\/$/);
+    await expect(page).toHaveURL(/\/en\/series\/ai-engineering\/$/);
     await expect(page.locator("[data-chapter]")).toHaveCount(2);
   },
 );
